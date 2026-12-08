@@ -26,7 +26,7 @@ jobs:
       # يضبط معرّف التطبيق ورابط العودة بعد تأكيد البريد (com.madrasati.app://login-callback/).
       - name: Configure app id and deep link
         run: |
-          sed -i 's/com\.madrasati\.madrasati/com.madrasati.app/g' android/app/build.gradle* || true
+          sed -i '/applicationId/s/com\.madrasati\.madrasati/com.madrasati.app/' android/app/build.gradle*
           python3 - <<'PYEOF'
           import pathlib, re
           p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
