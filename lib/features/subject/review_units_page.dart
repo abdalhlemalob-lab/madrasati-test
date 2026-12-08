@@ -5,8 +5,9 @@ import '../../core/errors/error_messages.dart';
 import '../../core/widgets/soft_card.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/repositories/student_repository.dart';
+import 'review_questions_page.dart';
 
-/// المراجعة العامة: وحدات المادة. أسئلة الوحدة تُضاف في الخطوة التالية.
+/// المراجعة العامة: وحدات المادة ودروس كل وحدة، مع أفضل نتيجة في كل درس.
 class ReviewUnitsPage extends StatefulWidget {
   const ReviewUnitsPage({super.key, required this.subject});
 
@@ -29,6 +30,15 @@ class _ReviewUnitsPageState extends State<ReviewUnitsPage> {
   void _reload() => setState(
         () => _future = _repo.fetchUnits(widget.subject.subjectId),
       );
+
+  Future<void> _openLesson(LessonItem lesson) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReviewQuestionsPage(lesson: lesson),
+      ),
+    );
+    if (mounted) _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,18 +73,12 @@ class _ReviewUnitsPageState extends State<ReviewUnitsPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'مراجعة شاملة حسب الوحدات. ابدأ من أي وحدة متاحة، '
-                  'ويمكنك إعادة مراجعة الوحدات السابقة في أي وقت.',
+                  'مراجعة شاملة حسب الدروس. ابدأ من أي درس متاح، '
+                  'ويمكنك إعادة أي درس سابق في أي وقت.',
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: AppColors.grey, height: 1.7),
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  'وحدات المادة',
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
                 if (units.isEmpty)
                   SoftCard(
                     padding: const EdgeInsets.all(20),
@@ -90,7 +94,7 @@ class _ReviewUnitsPageState extends State<ReviewUnitsPage> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'سيتم عرض وحدات الكتاب وأسئلة المراجعة عند ربط '
+                          'سيتم عرض الدروس وأسئلة المراجعة عند ربط '
                           'المادة بالمحتوى التعليمي.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall
@@ -101,55 +105,25 @@ class _ReviewUnitsPageState extends State<ReviewUnitsPage> {
                   )
                 else
                   for (final u in units) ...[
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content:
-                              Text('أسئلة المراجعة تُضاف في الخطوة التالية.'),
+                    _UnitHeader(unit: u),
+                    const SizedBox(height: 10),
+                    if (u.lessons.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          'لا توجد دروس لهذه الوحدة بعد.',
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: AppColors.grey),
                         ),
-                      ),
-                      child: SoftCard(
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: AppColors.greyLight,
-                              child: Text(
-                                '${u.order}',
-                                style: const TextStyle(
-                                    color: AppColors.charcoal,
-                                    fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    u.title,
-                                    style: theme.textTheme.titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    u.bookTitle,
-                                    style: theme.textTheme.bodySmall
-                                        ?.copyWith(color: AppColors.grey),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.chevron_left,
-                                color: AppColors.grey),
-                          ],
-                        ),
-                      ),
-                    ),
+                      )
+                    else
+                      for (final l in u.lessons) ...[
+                        _LessonTile(lesson: l, onTap: () => _openLesson(l)),
+                        const SizedBox(height: 10),
+                      ],
                     const SizedBox(height: 10),
                   ],
-                const SizedBox(height: 14),
+                const SizedBox(height: 4),
                 Text(
                   'طريقة المراجعة',
                   style: theme.textTheme.titleSmall
@@ -158,11 +132,11 @@ class _ReviewUnitsPageState extends State<ReviewUnitsPage> {
                 const SizedBox(height: 10),
                 const _Rule(
                   icon: Icons.info_outline_rounded,
-                  text: 'تُراجع أسئلة المادة حسب الوحدات، وليست امتحاناً رسمياً.',
+                  text: 'تُراجع أسئلة المادة حسب الدروس، وليست امتحاناً رسمياً.',
                 ),
                 const _Rule(
                   icon: Icons.replay_rounded,
-                  text: 'يمكن إعادة أي وحدة سابقة متى أردت.',
+                  text: 'يمكن إعادة أي درس سابق متى أردت.',
                 ),
                 const _Rule(
                   icon: Icons.shield_outlined,
@@ -171,6 +145,97 @@ class _ReviewUnitsPageState extends State<ReviewUnitsPage> {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _UnitHeader extends StatelessWidget {
+  const _UnitHeader({required this.unit});
+
+  final UnitItem unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'الوحدة ${unit.order}',
+          style: theme.textTheme.labelMedium?.copyWith(color: AppColors.grey),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          unit.title,
+          style: theme.textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700, height: 1.6),
+        ),
+      ],
+    );
+  }
+}
+
+class _LessonTile extends StatelessWidget {
+  const _LessonTile({required this.lesson, required this.onTap});
+
+  final LessonItem lesson;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final best = lesson.bestScore;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: SoftCard(
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: AppColors.greyLight,
+              child: Text(
+                '${lesson.order}',
+                style: const TextStyle(
+                  color: AppColors.charcoal,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    lesson.title,
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700, height: 1.5),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (lesson.bookPage != null)
+                        'صفحة ${lesson.bookPage} من الكتاب',
+                      if (best != null)
+                        'أفضل نتيجة ${best.round()}%'
+                      else
+                        'لم يبدأ بعد',
+                    ].join(' · '),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: AppColors.grey),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              best != null ? Icons.check_circle_rounded : Icons.chevron_left,
+              color: best != null ? AppColors.black : AppColors.grey,
+            ),
+          ],
         ),
       ),
     );

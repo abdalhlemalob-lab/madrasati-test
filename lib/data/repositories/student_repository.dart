@@ -55,38 +55,85 @@ class BookItem {
   final String storagePath;
 }
 
+class LessonItem {
+  const LessonItem({
+    required this.id,
+    required this.title,
+    required this.order,
+    required this.bookPage,
+    required this.bestScore,
+  });
+
+  final String id;
+  final String title;
+  final int order;
+  final int? bookPage;
+
+  /// أفضل نتيجة مئوية للطالب في هذا الدرس، وnull إن لم يُكمله بعد.
+  final double? bestScore;
+}
+
 class UnitItem {
   const UnitItem({
     required this.id,
     required this.title,
     required this.bookTitle,
     required this.order,
+    required this.lessons,
   });
 
   final String id;
   final String title;
   final String bookTitle;
   final int order;
+  final List<LessonItem> lessons;
 }
 
-class HomeData {
-  const HomeData({
-    required this.realName,
-    required this.aliasName,
-    required this.trackName,
-    required this.subjects,
-    required this.points,
-    required this.rank,
+class QuizOption {
+  const QuizOption({required this.label, required this.value});
+
+  final String label;
+
+  /// القيمة المرسلة للخادم: رقم الخيار (اختيار من متعدد) أو true/false.
+  final Object value;
+}
+
+class QuizQuestion {
+  const QuizQuestion({
+    required this.id,
+    required this.text,
+    required this.options,
+    required this.isTrueFalse,
   });
 
-  final String realName;
-  final String? aliasName;
-  final String trackName;
-  final List<HomeSubject> subjects;
-  final int points;
+  final String id;
+  final String text;
+  final List<QuizOption> options;
+  final bool isTrueFalse;
+}
 
-  /// ترتيب الطالب في مساقه، ويكون null قبل اكتمال المواد السبع.
-  final int? rank;
+class AnswerFeedback {
+  const AnswerFeedback({
+    required this.isCorrect,
+    required this.explanation,
+    required this.correctAnswer,
+  });
+
+  final bool isCorrect;
+  final String? explanation;
+  final Object? correctAnswer;
+}
+
+class ReviewResult {
+  const ReviewResult({
+    required this.correct,
+    required this.total,
+    required this.score,
+  });
+
+  final int correct;
+  final int total;
+  final double score;
 }
 
 /// كل الاتصال بالخادم يمر من هنا.
@@ -314,26 +361,135 @@ class StudentRepository {
         .toList();
   }
 
-  /// وحدات المراجعة لكتب المادة، مرتبة حسب رقم الوحدة.
+  /// وحدات المراجعة لكتب المادة مع دروسها وأفضل نتيجة للطالب في كل درس.
   Future<List<UnitItem>> fetchUnits(String subjectId) async {
     final rows = await _step(
       'units',
       _db
           .from('units')
-          .select('id, title_ar, unit_order, books!inner(title_ar, subject_id)')
+          .select('id, title_ar, unit_order, books!inner(title_ar, subject_id), '
+              'lessons(id, title_ar, lesson_order, book_page, is_active)')
           .eq('books.subject_id', subjectId)
           .eq('is_active', true)
           .order('unit_order'),
     );
-    return rows
-        .map((r) => UnitItem(
-              id: r['id'] as String,
-              title: r['title_ar'] as String,
-              bookTitle:
-                  (r['books'] as Map<String, dynamic>)['title_ar'] as String,
-              order: (r['unit_order'] as num).toInt(),
-            ))
-        .toList();
+
+    final best = <String, double>{};
+    final id = uid;
+    if (id != null) {
+      final attempts = await _step(
+        'progress',
+        _db
+            .from('review_attempts')
+            .select('lesson_id, score')
+            .eq('student_id', id)
+            .eq('status', 'completed'),
+      );
+      for (final a in attempts) {
+        final lessonId = a['lesson_id'] as String?;
+        final score = (a['score'] as num?)?.toDouble();
+        if (lessonId == null || score == null) continue;
+        if (score > (best[lessonId] ?? -1)) best[lessonId] = score;
+      }
+    }
+
+    return rows.map((r) {
+      final lessons = ((r['lessons'] as List<dynamic>?) ?? [])
+          .cast<Map<String, dynamic>>()
+          .where((l) => l['is_active'] == true)
+          .map((l) => LessonItem(
+                id: l['id'] as String,
+                title: l['title_ar'] as String,
+                order: (l['lesson_order'] as num).toInt(),
+                bookPage: (l['book_page'] as num?)?.toInt(),
+                bestScore: best[l['id'] as String],
+              ))
+          .toList()
+        ..sort((x, y) => x.order.compareTo(y.order));
+      return UnitItem(
+        id: r['id'] as String,
+        title: r['title_ar'] as String,
+        bookTitle: (r['books'] as Map<String, dynamic>)['title_ar'] as String,
+        order: (r['unit_order'] as num).toInt(),
+        lessons: lessons,
+      );
+    }).toList();
+  }
+
+  /// أسئلة الدرس بلا الإجابات الصحيحة (تُقرأ بعد الإجابة عبر الدالة answer).
+  Future<List<QuizQuestion>> fetchLessonQuestions(String lessonId) async {
+    final rows = await _step(
+      'questions',
+      _db
+          .from('review_questions')
+          .select('id, question_type, question_text, options')
+          .eq('lesson_id', lessonId)
+          .eq('is_active', true),
+    );
+    return rows.map((r) {
+      final isTf = r['question_type'] == 'true_false';
+      final List<QuizOption> options;
+      if (isTf) {
+        options = const [
+          QuizOption(label: 'صح', value: true),
+          QuizOption(label: 'خطأ', value: false),
+        ];
+      } else {
+        final list = (r['options'] as List<dynamic>).cast<String>();
+        options = [
+          for (var i = 0; i < list.length; i++)
+            QuizOption(label: list[i], value: i),
+        ];
+      }
+      return QuizQuestion(
+        id: r['id'] as String,
+        text: r['question_text'] as String,
+        options: options,
+        isTrueFalse: isTf,
+      );
+    }).toList();
+  }
+
+  Future<String> startReviewAttempt(String lessonId) async {
+    final res = await _step(
+      'start-review',
+      _db.rpc('start_review_attempt', params: {'p_lesson_id': lessonId}),
+    );
+    return res as String;
+  }
+
+  Future<AnswerFeedback> answerReviewQuestion(
+    String attemptId,
+    String questionId,
+    Object value,
+  ) async {
+    final res = await _step(
+      'answer',
+      _db.rpc('answer_review_question', params: {
+        'p_attempt_id': attemptId,
+        'p_question_id': questionId,
+        'p_answer': value,
+      }),
+    );
+    final row = (res as List).first as Map<String, dynamic>;
+    return AnswerFeedback(
+      isCorrect: row['is_correct'] as bool,
+      explanation: row['explanation'] as String?,
+      correctAnswer: row['correct_answer'],
+    );
+  }
+
+  Future<ReviewResult> completeReviewAttempt(String attemptId) async {
+    final res = await _step(
+      'complete-review',
+      _db.rpc('complete_review_attempt', params: {'p_attempt_id': attemptId}),
+    );
+    final row = (res as List).first as Map<String, dynamic>;
+    return ReviewResult(
+      correct: (row['correct_count'] as num).toInt(),
+      total: (row['total_count'] as num).toInt(),
+      score: (row['score_pct'] as num).toDouble(),
+    );
   }
 
   /// يحمّل ملف الكتاب من الحاوية الخاصة books (الملفات الكبيرة تحتاج وقتاً أطول).

@@ -16,6 +16,11 @@ const _rpcMessages = {
   'elective_not_in_track': 'هذه المادة لا تتبع مساقك',
   'not_an_elective': 'هذه ليست مادة اختيارية',
   'core_count_invalid': 'بيانات المساق غير مكتملة، تواصل مع الدعم',
+  'lesson_not_found': 'هذا الدرس غير متاح',
+  'subject_not_assigned': 'هذه المادة ليست ضمن موادك',
+  'review_attempt_not_found': 'تعذر العثور على محاولة المراجعة، ابدأ الدرس من جديد',
+  'review_not_active': 'انتهت محاولة المراجعة، ابدأ الدرس من جديد',
+  'question_not_in_unit': 'هذا السؤال لا يتبع الدرس',
 };
 
 /// يحوّل أي خطأ إلى رسالة عربية مفهومة للطالب.
