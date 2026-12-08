@@ -136,6 +136,26 @@ class ReviewResult {
   final double score;
 }
 
+class HomeData {
+  const HomeData({
+    required this.realName,
+    required this.aliasName,
+    required this.trackName,
+    required this.subjects,
+    required this.points,
+    required this.rank,
+  });
+
+  final String realName;
+  final String? aliasName;
+  final String trackName;
+  final List<HomeSubject> subjects;
+  final int points;
+
+  /// ترتيب الطالب في مساقه، ويكون null قبل اكتمال المواد السبع.
+  final int? rank;
+}
+
 /// كل الاتصال بالخادم يمر من هنا.
 /// الكتابة عبر دوال RPC فقط، والقراءة المباشرة للجداول المسموحة.
 class StudentRepository {
