@@ -23,6 +23,29 @@ jobs:
             flutter create --platforms=android --project-name madrasati --org com.madrasati .
           fi
 
+      # يضبط معرّف التطبيق ورابط العودة بعد تأكيد البريد (com.madrasati.app://login-callback/).
+      - name: Configure app id and deep link
+        run: |
+          sed -i 's/com\.madrasati\.madrasati/com.madrasati.app/g' android/app/build.gradle* || true
+          python3 - <<'PYEOF'
+          import pathlib, re
+          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text(encoding="utf-8")
+          if "login-callback" not in s:
+              intent = (
+                  '<intent-filter android:autoVerify="false">'
+                  '<action android:name="android.intent.action.VIEW" />'
+                  '<category android:name="android.intent.category.DEFAULT" />'
+                  '<category android:name="android.intent.category.BROWSABLE" />'
+                  '<data android:scheme="com.madrasati.app" android:host="login-callback" />'
+                  '</intent-filter>'
+              )
+              s = s.replace("</activity>", intent + "</activity>", 1)
+              if "launchMode" not in s:
+                  s = re.sub(r'(<activity[^>]*android:name="\.MainActivity")', r'\1 android:launchMode="singleTop"', s, count=1)
+              p.write_text(s, encoding="utf-8")
+          PYEOF
+
       - run: flutter pub get
 
       - run: flutter build apk --release
