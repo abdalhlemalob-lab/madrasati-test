@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>إنشاء حساب</title>
+</head>
+<body>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+.col>*{flex-shrink:0}
+</style>
+
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FFFFFF;font-family:Cairo,sans-serif;direction:rtl;color:#0B0B0B">
+
+<div style="height:100%;box-sizing:border-box;overflow-y:auto;padding:32px 24px 32px;display:flex;flex-direction:column;gap:18px">
+
+<!-- الشعار والعنوان -->
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+  <img src="logo.png" alt="شعار مدرستي" style="width:124px;height:124px;object-fit:contain;display:block">
+  <div style="font-size:26px;font-weight:700;margin-top:2px">إنشاء حساب جديد</div>
+  <div style="font-size:14px;font-weight:400;color:#6B6B6B">انضم إلى مدرستي وابدأ رحلتك التعليمية</div>
+</div>
+
+<!-- الحقول -->
+<div style="display:flex;flex-direction:column;gap:12px">
+  <div style="display:flex;align-items:center;gap:10px;height:54px;box-sizing:border-box;padding:0 16px;border:1px solid #E6E6E6;border-radius:16px;background:#FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,0.04)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+    <input type="text" placeholder="الاسم الحقيقي" style="flex:1;border:none;outline:none;background:transparent;font-size:15px;color:#0B0B0B;text-align:right;direction:rtl">
+  </div>
+  <div style="font-size:12px;font-weight:300;color:#6B6B6B;line-height:1.7;padding:0 4px">سيتم إنشاء اسم مستخدم تلقائيًا، ويمكنك اختيار اسم مستعار يظهر للآخرين.</div>
+  <div style="display:flex;align-items:center;gap:10px;height:54px;box-sizing:border-box;padding:0 16px;border:1px solid #E6E6E6;border-radius:16px;background:#FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,0.04)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M6 7v13h12V7M9 7V4h6v3"></path></svg>
+    <input type="text" placeholder="الاسم المستعار" style="flex:1;border:none;outline:none;background:transparent;font-size:15px;color:#0B0B0B;text-align:right;direction:rtl">
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;height:54px;box-sizing:border-box;padding:0 16px;border:1px solid #E6E6E6;border-radius:16px;background:#FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,0.04)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+    <input type="email" placeholder="البريد الإلكتروني" style="flex:1;border:none;outline:none;background:transparent;font-size:15px;color:#0B0B0B;text-align:right;direction:rtl">
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;height:54px;box-sizing:border-box;padding:0 16px;border:1px solid #E6E6E6;border-radius:16px;background:#FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,0.04)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+    <input type="password" placeholder="كلمة المرور" style="flex:1;border:none;outline:none;background:transparent;font-size:15px;color:#0B0B0B;text-align:right;direction:rtl">
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;height:54px;box-sizing:border-box;padding:0 16px;border:1px solid #E6E6E6;border-radius:16px;background:#FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,0.04)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 7.7-1.5"></path></svg>
+    <input type="password" placeholder="تأكيد كلمة المرور" style="flex:1;border:none;outline:none;background:transparent;font-size:15px;color:#0B0B0B;text-align:right;direction:rtl">
+  </div>
+</div>
+
+<!-- زر الإنشاء -->
+<button style="width:100%;height:54px;border:none;border-radius:16px;color:#FFFFFF;font-size:16px;font-weight:600;background:#2B2B2B;box-shadow:0 8px 20px rgba(0,0,0,0.18)">إنشاء الحساب</button>
+
+<!-- فاصل -->
+<div style="display:flex;align-items:center;gap:12px;font-size:13px;color:#6B6B6B">
+  <div style="flex:1;height:1px;background:#E6E6E6"></div>
+  <span>أو التسجيل باستخدام</span>
+  <div style="flex:1;height:1px;background:#E6E6E6"></div>
+</div>
+
+<!-- التسجيل الاجتماعي -->
+<div style="display:flex;justify-content:center;gap:20px">
+  <button aria-label="التسجيل بفيسبوك" style="width:60px;height:60px;border-radius:50%;border:1px solid #EDEDED;background:#FFFFFF;box-shadow:0 6px 14px rgba(0,0,0,0.06);font-size:26px;font-weight:700;color:#1877F2;display:flex;align-items:center;justify-content:center">f</button>
+  <button aria-label="التسجيل بجوجل" style="width:60px;height:60px;border-radius:50%;border:1px solid #EDEDED;background:#FFFFFF;box-shadow:0 6px 14px rgba(0,0,0,0.06);font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C42.022 35.026 44 30.038 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg></button>
+</div>
+<div style="font-size:12px;font-weight:300;color:#6B6B6B;line-height:1.7;text-align:center">سيتم استخدام البريد والصورة المتاحة من مزود المصادقة فقط، مع إنشاء اسم مستخدم تلقائي داخل مدرستي.</div>
+
+<!-- التذييل -->
+<div style="margin-top:auto;font-size:14px;color:#6B6B6B;text-align:center">لديك حساب بالفعل؟ <span style="font-weight:700;color:#0B0B0B">تسجيل الدخول</span></div>
+
+</div>
+</div>
+
+</body>
+</html>

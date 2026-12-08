@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تعديل الملف الشخصي</title>
+</head>
+<body>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+a{color:inherit}
+.col>*{flex-shrink:0}
+</style>
+
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FFFFFF;font-family:Cairo,sans-serif;direction:rtl;color:#0B0B0B">
+
+<div style="height:100%;box-sizing:border-box;overflow-y:auto;padding:20px 20px 32px;display:flex;flex-direction:column;gap:18px">
+
+<!-- الشريط العلوي -->
+<header style="display:flex;align-items:center;justify-content:space-between">
+  <button aria-label="رجوع" style="width:44px;height:44px;border-radius:50%;border:none;background:#F2F2F2;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.05)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+  </button>
+  <div style="font-size:20px;font-weight:700">تعديل الملف الشخصي</div>
+  <div style="width:44px;height:44px"></div>
+</header>
+
+<!-- الصورة الشخصية -->
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px">
+  <div style="position:relative;width:104px;height:104px">
+    <div style="width:104px;height:104px;border-radius:50%;background:#F2F2F2;border:1px solid #E6E6E6;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#8A8A8A;box-sizing:border-box">—</div>
+    <button aria-label="تغيير الصورة" style="position:absolute;bottom:0;left:0;width:36px;height:36px;border-radius:50%;border:none;background:#0B0B0B;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.2)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+    </button>
+  </div>
+  <div style="font-size:12px;font-weight:300;color:#8A8A8A">اضغط على الكاميرا لتغيير الصورة</div>
+</div>
+
+<!-- حقول التعديل -->
+<section style="background:#FFFFFF;border:1px solid #EDEDED;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:16px;box-shadow:0 4px 16px rgba(0,0,0,0.05)">
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="real-name" style="font-size:13px;font-weight:600;color:#2B2B2B">الاسم الحقيقي</label>
+    <input id="real-name" type="text" value="" placeholder="سيظهر بعد التسجيل" readonly style="height:52px;box-sizing:border-box;border:1px solid #EDEDED;border-radius:14px;padding:0 14px;font-size:15px;font-weight:400;color:#6B6B6B;background:#F5F5F5;outline:none;direction:rtl">
+    <span style="font-size:12px;font-weight:300;color:#8A8A8A">لا يمكن تغيير الاسم الحقيقي من التطبيق</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="alias" style="font-size:13px;font-weight:600;color:#2B2B2B">الاسم المستعار</label>
+    <input id="alias" type="text" value="" placeholder="اكتب الاسم الظاهر للآخرين" style="height:52px;box-sizing:border-box;border:1px solid #E6E6E6;border-radius:14px;padding:0 14px;font-size:15px;font-weight:400;color:#0B0B0B;background:#FFFFFF;box-shadow:inset 0 1px 3px rgba(0,0,0,0.04);outline:none;direction:rtl">
+    <span style="font-size:12px;font-weight:300;color:#8A8A8A">يمكن تغييره مرة كل 30 يومًا وفق الشروط المعتمدة</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="username" style="font-size:13px;font-weight:600;color:#2B2B2B">اسم المستخدم</label>
+    <input id="username" type="text" value="" placeholder="ينشئه النظام تلقائيًا" readonly style="height:52px;box-sizing:border-box;border:1px solid #EDEDED;border-radius:14px;padding:0 14px;font-size:15px;font-weight:400;color:#6B6B6B;background:#F5F5F5;outline:none;direction:ltr;text-align:right">
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="email" style="font-size:13px;font-weight:600;color:#2B2B2B">البريد الإلكتروني</label>
+    <input id="email" type="email" value="" placeholder="سيظهر البريد الإلكتروني بعد التسجيل" style="height:52px;box-sizing:border-box;border:1px solid #E6E6E6;border-radius:14px;padding:0 14px;font-size:15px;font-weight:400;color:#0B0B0B;background:#FFFFFF;direction:ltr;text-align:right;outline:none">
+    <span style="font-size:12px;font-weight:300;color:#8A8A8A">يمكن تغييره في أي وقت، ويحتاج البريد الجديد إلى التحقق</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="track" style="font-size:13px;font-weight:600;color:#2B2B2B">المساق</label>
+    <input id="track" type="text" value="" placeholder="يُحدد عند اختيار المساق" readonly style="height:52px;box-sizing:border-box;border:1px solid #EDEDED;border-radius:14px;padding:0 14px;font-size:15px;font-weight:400;color:#6B6B6B;background:#F5F5F5;outline:none">
+    <span style="font-size:12px;font-weight:300;color:#8A8A8A">يمكن اختيار المساق قبل بدء أول امتحان، وبعده يصبح ثابتًا</span>
+  </div>
+
+  <div style="background:#F5F5F5;border-radius:14px;padding:12px 14px;font-size:12px;font-weight:400;color:#6B6B6B;line-height:1.7">يمكن تغيير كلمة المرور من صفحة الإعدادات للحسابات المسجلة بالبريد الإلكتروني. حسابات Google أو Facebook لا تحتاج إلى كلمة مرور داخل التطبيق.</div>
+
+</section>
+
+<!-- الأزرار -->
+<button style="width:100%;height:52px;border:none;border-radius:16px;color:#FFFFFF;font-size:16px;font-weight:600;box-shadow:0 6px 16px rgba(0,0,0,0.18);background:linear-gradient(135deg,#0B0B0B,#2B2B2B)">حفظ التعديلات</button>
+<button style="width:100%;height:44px;border:none;background:transparent;color:#2B2B2B;font-size:15px;font-weight:600">إلغاء</button>
+
+</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>قراءة الكتاب - مدرستي</title>
+</head>
+<body>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F5F5}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit}
+.col>*{flex-shrink:0}
+</style>
+
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F5F5F5;font-family:Cairo,sans-serif;direction:rtl;color:#0B0B0B">
+<div class="col" style="height:100%;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column">
+
+<!-- شريط قارئ PDF -->
+<header style="height:76px;box-sizing:border-box;padding:16px 20px;background:#FFFFFF;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(0,0,0,0.06);flex-shrink:0">
+  <button aria-label="رجوع" style="width:42px;height:42px;border-radius:50%;border:none;background:#F2F2F2;display:flex;align-items:center;justify-content:center">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+  </button>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0">
+    <div data-subject-name style="font-size:16px;font-weight:700">اسم المادة</div>
+    <div style="font-size:11px;font-weight:300;color:#777777">قراءة الكتاب PDF</div>
+  </div>
+  <button aria-label="خيارات الكتاب" style="width:42px;height:42px;border-radius:50%;border:none;background:#F2F2F2;display:flex;align-items:center;justify-content:center">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg>
+  </button>
+</header>
+
+<!-- مساحة الكتاب -->
+<main style="min-height:640px;box-sizing:border-box;padding:20px;display:flex;align-items:center;justify-content:center">
+  <section aria-label="قارئ الكتاب" style="width:100%;min-height:510px;box-sizing:border-box;background:#FFFFFF;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:30px 20px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,0.06)">
+    <div style="width:66px;height:66px;border-radius:20px;background:#F5F5F5;display:flex;align-items:center;justify-content:center">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#6B6B6B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 5.5v16"></path><path d="M8 7h8M8 11h7"></path></svg>
+    </div>
+    <div style="font-size:16px;font-weight:700">سيظهر الكتاب هنا</div>
+    <div style="font-size:12px;font-weight:300;color:#6B6B6B;line-height:1.8;max-width:245px">يتم فتح نسخة الكتاب PDF عند ربط ملف المادة بالمحتوى التعليمي.</div>
+  </section>
+</main>
+
+<!-- أدوات القراءة، تُفعّل عند تحميل ملف PDF -->
+<footer style="height:76px;box-sizing:border-box;padding:12px 20px 16px;background:#FFFFFF;border-radius:22px 22px 0 0;display:flex;align-items:center;justify-content:space-between;box-shadow:0 -4px 16px rgba(0,0,0,0.06);flex-shrink:0">
+  <button disabled aria-label="تصغير" style="width:42px;height:42px;border:none;border-radius:13px;background:#F2F2F2;color:#B3B3B3;font-size:20px;cursor:not-allowed">−</button>
+  <div data-page-number style="font-size:12px;font-weight:400;color:#8A8A8A">رقم الصفحة يظهر هنا</div>
+  <button disabled aria-label="تكبير" style="width:42px;height:42px;border:none;border-radius:13px;background:#F2F2F2;color:#B3B3B3;font-size:20px;cursor:not-allowed">＋</button>
+</footer>
+
+</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,151 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/config/env.dart';
+
+/// الشاشة الأولى التي يجب أن يراها الطالب حسب حالته.
+enum StartStep { login, completeProfile, track, elective, home }
+
+class TrackOption {
+  const TrackOption({
+    required this.id,
+    required this.code,
+    required this.nameAr,
+  });
+
+  final String id;
+  final String code;
+  final String nameAr;
+}
+
+class ElectiveOption {
+  const ElectiveOption({
+    required this.trackSubjectId,
+    required this.nameAr,
+  });
+
+  final String trackSubjectId;
+  final String nameAr;
+}
+
+/// كل الاتصال بالخادم يمر من هنا.
+/// الكتابة عبر دوال RPC فقط، والقراءة المباشرة للجداول المسموحة.
+class StudentRepository {
+  SupabaseClient get _db => Supabase.instance.client;
+
+  String? get uid => _db.auth.currentUser?.id;
+
+  bool get isSignedIn => _db.auth.currentSession != null;
+
+  Future<void> signIn(String email, String password) async {
+    await _db.auth.signInWithPassword(email: email, password: password);
+  }
+
+  /// يعيد true إن صار الطالب داخلاً فوراً، وfalse إن كان بانتظار التحقق من البريد.
+  Future<bool> signUp(String email, String password) async {
+    await _db.auth.signUp(
+      email: email,
+      password: password,
+      emailRedirectTo: Env.authRedirect,
+    );
+    return isSignedIn;
+  }
+
+  Future<void> signOut() async {
+    await _db.auth.signOut();
+  }
+
+  Future<Map<String, dynamic>?> fetchProfile() async {
+    final id = uid;
+    if (id == null) return null;
+    return _db
+        .from('profiles')
+        .select('real_name, alias_name')
+        .eq('id', id)
+        .maybeSingle();
+  }
+
+  Future<void> completeProfile(String realName, String alias) async {
+    await _db.rpc('complete_profile', params: {
+      'p_real_name': realName,
+      'p_alias': alias,
+    });
+  }
+
+  Future<List<TrackOption>> fetchTracks() async {
+    final rows = await _db
+        .from('tracks')
+        .select('id, code, name_ar')
+        .eq('is_active', true);
+    return rows
+        .map((r) => TrackOption(
+              id: r['id'] as String,
+              code: r['code'] as String,
+              nameAr: r['name_ar'] as String,
+            ))
+        .toList();
+  }
+
+  Future<void> confirmTrack(String trackId) async {
+    await _db.rpc('confirm_track_selection', params: {'p_track_id': trackId});
+  }
+
+  Future<String?> fetchSelectedTrackId() async {
+    final id = uid;
+    if (id == null) return null;
+    final row = await _db
+        .from('student_track_selections')
+        .select('track_id')
+        .eq('student_id', id)
+        .maybeSingle();
+    return row?['track_id'] as String?;
+  }
+
+  Future<List<ElectiveOption>> fetchElectives(String trackId) async {
+    final rows = await _db
+        .from('track_subjects')
+        .select('id, subjects(name_ar)')
+        .eq('track_id', trackId)
+        .eq('subject_type', 'elective')
+        .eq('is_active', true);
+    return rows
+        .map((r) => ElectiveOption(
+              trackSubjectId: r['id'] as String,
+              nameAr: (r['subjects'] as Map<String, dynamic>)['name_ar']
+                  as String,
+            ))
+        .toList();
+  }
+
+  Future<void> confirmElective(String trackSubjectId) async {
+    await _db.rpc('confirm_elective_selection', params: {
+      'p_track_subject_id': trackSubjectId,
+    });
+  }
+
+  /// يحدد الشاشة التالية حسب ما أكمله الطالب: تسجيل، ثم الملف، ثم المساق، ثم المادة الاختيارية.
+  Future<StartStep> resolveStartStep() async {
+    if (!isSignedIn) return StartStep.login;
+    final id = uid!;
+
+    final profile = await fetchProfile();
+    if (profile == null || profile['real_name'] == null) {
+      return StartStep.completeProfile;
+    }
+
+    final track = await _db
+        .from('student_track_selections')
+        .select('track_id')
+        .eq('student_id', id)
+        .maybeSingle();
+    if (track == null) return StartStep.track;
+
+    final elective = await _db
+        .from('student_elective_selections')
+        .select('id')
+        .eq('student_id', id)
+        .maybeSingle();
+    if (elective == null) return StartStep.elective;
+
+    return StartStep.home;
+  }
+}
