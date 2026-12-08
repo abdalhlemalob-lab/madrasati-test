@@ -66,6 +66,15 @@ class StudentRepository {
 
   String? get uid => _db.auth.currentUser?.id;
 
+  /// ينفّذ طلباً بمهلة 15 ثانية، ويُلحق باسم الخطوة أي خطأ ليسهل تشخيصه.
+  Future<T> _step<T>(String name, Future<T> request) async {
+    try {
+      return await request.timeout(const Duration(seconds: 15));
+    } catch (e) {
+      throw Exception('$name: $e');
+    }
+  }
+
   bool get isSignedIn => _db.auth.currentSession != null;
 
   Future<void> signIn(String email, String password) async {
@@ -159,23 +168,29 @@ class StudentRepository {
     if (!isSignedIn) return StartStep.login;
     final id = uid!;
 
-    final profile = await fetchProfile();
+    final profile = await _step('profile', fetchProfile());
     if (profile == null || profile['real_name'] == null) {
       return StartStep.completeProfile;
     }
 
-    final track = await _db
-        .from('student_track_selections')
-        .select('track_id')
-        .eq('student_id', id)
-        .maybeSingle();
+    final track = await _step(
+      'track',
+      _db
+          .from('student_track_selections')
+          .select('track_id')
+          .eq('student_id', id)
+          .maybeSingle(),
+    );
     if (track == null) return StartStep.track;
 
-    final elective = await _db
-        .from('student_elective_selections')
-        .select('id')
-        .eq('student_id', id)
-        .maybeSingle();
+    final elective = await _step(
+      'elective',
+      _db
+          .from('student_elective_selections')
+          .select('student_id')
+          .eq('student_id', id)
+          .maybeSingle(),
+    );
     if (elective == null) return StartStep.elective;
 
     return StartStep.home;
@@ -188,22 +203,28 @@ class StudentRepository {
     final id = uid;
     if (id == null) throw StateError('not_authenticated');
 
-    final profile = await fetchProfile();
+    final profile = await _step('profile', fetchProfile());
 
-    final trackRow = await _db
-        .from('student_track_selections')
-        .select('tracks(name_ar)')
-        .eq('student_id', id)
-        .maybeSingle();
+    final trackRow = await _step(
+      'home-track',
+      _db
+          .from('student_track_selections')
+          .select('tracks(name_ar)')
+          .eq('student_id', id)
+          .maybeSingle(),
+    );
     final trackName =
         (trackRow?['tracks'] as Map<String, dynamic>?)?['name_ar'] as String? ??
             '';
 
-    final subjectRows = await _db
-        .from('student_subjects')
-        .select('is_elective, exam_day, subjects(name_ar)')
-        .eq('student_id', id)
-        .order('exam_day');
+    final subjectRows = await _step(
+      'home-subjects',
+      _db
+          .from('student_subjects')
+          .select('is_elective, exam_day, subjects(name_ar)')
+          .eq('student_id', id)
+          .order('exam_day'),
+    );
     final subjects = subjectRows
         .map((r) => HomeSubject(
               nameAr: (r['subjects'] as Map<String, dynamic>)['name_ar']
@@ -213,18 +234,23 @@ class StudentRepository {
             ))
         .toList();
 
-    final pointRows =
-        await _db.from('points_ledger').select('points').eq('student_id', id);
+    final pointRows = await _step(
+      'home-points',
+      _db.from('points_ledger').select('points').eq('student_id', id),
+    );
     final points = pointRows.fold<int>(
       0,
       (sum, r) => sum + (r['points'] as num).toInt(),
     );
 
-    final rankRow = await _db
-        .from('ranking_board')
-        .select('rank_position')
-        .eq('student_id', id)
-        .maybeSingle();
+    final rankRow = await _step(
+      'home-rank',
+      _db
+          .from('ranking_board')
+          .select('rank_position')
+          .eq('student_id', id)
+          .maybeSingle(),
+    );
     final rank = (rankRow?['rank_position'] as num?)?.toInt();
 
     return HomeData(
