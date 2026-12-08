@@ -4,7 +4,7 @@ import '../../core/errors/error_messages.dart';
 import '../../data/repositories/student_repository.dart';
 import '../auth/complete_profile_page.dart';
 import '../auth/login_page.dart';
-import '../home/home_page.dart';
+import '../shell/main_shell.dart';
 import 'elective_page.dart';
 import 'track_choice_page.dart';
 
@@ -67,7 +67,7 @@ class _SessionGateState extends State<SessionGate> {
           case StartStep.elective:
             return const ElectivePage();
           case StartStep.home:
-            return const HomePage();
+            return const MainShell();
         }
       },
     );

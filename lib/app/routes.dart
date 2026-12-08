@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/auth/complete_profile_page.dart';
 import '../features/auth/login_page.dart';
-import '../features/home/home_page.dart';
+import '../features/shell/main_shell.dart';
 import '../features/onboarding/elective_page.dart';
 import '../features/onboarding/session_gate.dart';
 import '../features/onboarding/track_choice_page.dart';
@@ -24,6 +24,6 @@ class AppRoutes {
         completeProfile: (_) => const CompleteProfilePage(),
         track: (_) => const TrackChoicePage(),
         elective: (_) => const ElectivePage(),
-        dashboard: (_) => const HomePage(),
+        dashboard: (_) => const MainShell(),
       };
 }

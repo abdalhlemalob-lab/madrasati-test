@@ -27,6 +27,38 @@ class ElectiveOption {
   final String nameAr;
 }
 
+class HomeSubject {
+  const HomeSubject({
+    required this.nameAr,
+    required this.isElective,
+    required this.examDay,
+  });
+
+  final String nameAr;
+  final bool isElective;
+  final int examDay;
+}
+
+class HomeData {
+  const HomeData({
+    required this.realName,
+    required this.aliasName,
+    required this.trackName,
+    required this.subjects,
+    required this.points,
+    required this.rank,
+  });
+
+  final String realName;
+  final String? aliasName;
+  final String trackName;
+  final List<HomeSubject> subjects;
+  final int points;
+
+  /// ترتيب الطالب في مساقه، ويكون null قبل اكتمال المواد السبع.
+  final int? rank;
+}
+
 /// كل الاتصال بالخادم يمر من هنا.
 /// الكتابة عبر دوال RPC فقط، والقراءة المباشرة للجداول المسموحة.
 class StudentRepository {
@@ -147,5 +179,61 @@ class StudentRepository {
     if (elective == null) return StartStep.elective;
 
     return StartStep.home;
+  }
+
+  String? get email => _db.auth.currentUser?.email;
+
+  /// بيانات الشاشة الرئيسية: الاسم، المساق، المواد السبع، النقاط، والترتيب.
+  Future<HomeData> fetchHomeData() async {
+    final id = uid;
+    if (id == null) throw StateError('not_authenticated');
+
+    final profile = await fetchProfile();
+
+    final trackRow = await _db
+        .from('student_track_selections')
+        .select('tracks(name_ar)')
+        .eq('student_id', id)
+        .maybeSingle();
+    final trackName =
+        (trackRow?['tracks'] as Map<String, dynamic>?)?['name_ar'] as String? ??
+            '';
+
+    final subjectRows = await _db
+        .from('student_subjects')
+        .select('is_elective, exam_day, subjects(name_ar)')
+        .eq('student_id', id)
+        .order('exam_day');
+    final subjects = subjectRows
+        .map((r) => HomeSubject(
+              nameAr: (r['subjects'] as Map<String, dynamic>)['name_ar']
+                  as String,
+              isElective: r['is_elective'] as bool,
+              examDay: (r['exam_day'] as num).toInt(),
+            ))
+        .toList();
+
+    final pointRows =
+        await _db.from('points_ledger').select('points').eq('student_id', id);
+    final points = pointRows.fold<int>(
+      0,
+      (sum, r) => sum + (r['points'] as num).toInt(),
+    );
+
+    final rankRow = await _db
+        .from('ranking_board')
+        .select('rank_position')
+        .eq('student_id', id)
+        .maybeSingle();
+    final rank = (rankRow?['rank_position'] as num?)?.toInt();
+
+    return HomeData(
+      realName: (profile?['real_name'] as String?) ?? '',
+      aliasName: profile?['alias_name'] as String?,
+      trackName: trackName,
+      subjects: subjects,
+      points: points,
+      rank: rank,
+    );
   }
 }
