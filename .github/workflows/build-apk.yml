@@ -31,6 +31,8 @@ jobs:
           import pathlib, re
           p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text(encoding="utf-8")
+          if "android.permission.INTERNET" not in s:
+              s = s.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1)
           if "login-callback" not in s:
               intent = (
                   '<intent-filter android:autoVerify="false">'
@@ -43,7 +45,7 @@ jobs:
               s = s.replace("</activity>", intent + "</activity>", 1)
               if "launchMode" not in s:
                   s = re.sub(r'(<activity[^>]*android:name="\.MainActivity")', r'\1 android:launchMode="singleTop"', s, count=1)
-              p.write_text(s, encoding="utf-8")
+          p.write_text(s, encoding="utf-8")
           PYEOF
 
       - run: flutter pub get
