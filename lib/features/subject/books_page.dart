@@ -5,8 +5,9 @@ import '../../core/errors/error_messages.dart';
 import '../../core/widgets/soft_card.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/repositories/student_repository.dart';
+import 'book_reader_page.dart';
 
-/// كتب المادة. قارئ PDF يُضاف في الخطوة التالية.
+/// كتب المادة. الضغط على كتاب يفتح قارئ PDF.
 class BooksPage extends StatefulWidget {
   const BooksPage({super.key, required this.subject});
 
@@ -66,9 +67,9 @@ class _BooksPageState extends State<BooksPage> {
                 final book = books[i];
                 return InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('قارئ الكتاب يُضاف في الخطوة التالية.'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BookReaderPage(book: book),
                     ),
                   ),
                   child: SoftCard(

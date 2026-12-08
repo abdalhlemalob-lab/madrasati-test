@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/env.dart';
@@ -42,10 +44,15 @@ class HomeSubject {
 }
 
 class BookItem {
-  const BookItem({required this.id, required this.title});
+  const BookItem({
+    required this.id,
+    required this.title,
+    required this.storagePath,
+  });
 
   final String id;
   final String title;
+  final String storagePath;
 }
 
 class UnitItem {
@@ -293,7 +300,7 @@ class StudentRepository {
       'books',
       _db
           .from('books')
-          .select('id, title_ar')
+          .select('id, title_ar, storage_path')
           .eq('subject_id', subjectId)
           .eq('is_active', true)
           .order('title_ar'),
@@ -302,6 +309,7 @@ class StudentRepository {
         .map((r) => BookItem(
               id: r['id'] as String,
               title: r['title_ar'] as String,
+              storagePath: r['storage_path'] as String,
             ))
         .toList();
   }
@@ -326,5 +334,17 @@ class StudentRepository {
               order: (r['unit_order'] as num).toInt(),
             ))
         .toList();
+  }
+
+  /// يحمّل ملف الكتاب من الحاوية الخاصة books (الملفات الكبيرة تحتاج وقتاً أطول).
+  Future<Uint8List> downloadBook(String storagePath) async {
+    try {
+      return await _db.storage
+          .from('books')
+          .download(storagePath)
+          .timeout(const Duration(minutes: 3));
+    } catch (e) {
+      throw Exception('book-download: $e');
+    }
   }
 }
