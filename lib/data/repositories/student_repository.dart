@@ -29,14 +29,37 @@ class ElectiveOption {
 
 class HomeSubject {
   const HomeSubject({
+    required this.subjectId,
     required this.nameAr,
     required this.isElective,
     required this.examDay,
   });
 
+  final String subjectId;
   final String nameAr;
   final bool isElective;
   final int examDay;
+}
+
+class BookItem {
+  const BookItem({required this.id, required this.title});
+
+  final String id;
+  final String title;
+}
+
+class UnitItem {
+  const UnitItem({
+    required this.id,
+    required this.title,
+    required this.bookTitle,
+    required this.order,
+  });
+
+  final String id;
+  final String title;
+  final String bookTitle;
+  final int order;
 }
 
 class HomeData {
@@ -221,12 +244,13 @@ class StudentRepository {
       'home-subjects',
       _db
           .from('student_subjects')
-          .select('is_elective, exam_day, subjects(name_ar)')
+          .select('subject_id, is_elective, exam_day, subjects(name_ar)')
           .eq('student_id', id)
           .order('exam_day'),
     );
     final subjects = subjectRows
         .map((r) => HomeSubject(
+              subjectId: r['subject_id'] as String,
               nameAr: (r['subjects'] as Map<String, dynamic>)['name_ar']
                   as String,
               isElective: r['is_elective'] as bool,
@@ -261,5 +285,46 @@ class StudentRepository {
       points: points,
       rank: rank,
     );
+  }
+
+  /// كتب المادة النشطة.
+  Future<List<BookItem>> fetchBooks(String subjectId) async {
+    final rows = await _step(
+      'books',
+      _db
+          .from('books')
+          .select('id, title_ar')
+          .eq('subject_id', subjectId)
+          .eq('is_active', true)
+          .order('title_ar'),
+    );
+    return rows
+        .map((r) => BookItem(
+              id: r['id'] as String,
+              title: r['title_ar'] as String,
+            ))
+        .toList();
+  }
+
+  /// وحدات المراجعة لكتب المادة، مرتبة حسب رقم الوحدة.
+  Future<List<UnitItem>> fetchUnits(String subjectId) async {
+    final rows = await _step(
+      'units',
+      _db
+          .from('units')
+          .select('id, title_ar, unit_order, books!inner(title_ar, subject_id)')
+          .eq('books.subject_id', subjectId)
+          .eq('is_active', true)
+          .order('unit_order'),
+    );
+    return rows
+        .map((r) => UnitItem(
+              id: r['id'] as String,
+              title: r['title_ar'] as String,
+              bookTitle:
+                  (r['books'] as Map<String, dynamic>)['title_ar'] as String,
+              order: (r['unit_order'] as num).toInt(),
+            ))
+        .toList();
   }
 }
