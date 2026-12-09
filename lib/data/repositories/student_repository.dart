@@ -424,15 +424,14 @@ class StudentRepository {
       (sum, r) => sum + (r['points'] as num).toInt(),
     );
 
-    final rankRow = await _step(
-      'home-rank',
-      _db
-          .from('ranking_board')
-          .select('rank_position')
-          .eq('student_id', id)
-          .maybeSingle(),
-    );
-    final rank = (rankRow?['rank_position'] as num?)?.toInt();
+    // الترتيب يظهر بعد انتهاء الدورة فقط (من الخادم)؛ أي فشل هنا لا يمنع الرئيسية.
+    int? rank;
+    try {
+      final status = await fetchRankingStatus();
+      rank = status.isReady ? status.rank : null;
+    } catch (_) {
+      rank = null;
+    }
 
     return HomeData(
       realName: (profile?['real_name'] as String?) ?? '',
