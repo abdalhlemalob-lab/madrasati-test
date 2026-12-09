@@ -4,7 +4,9 @@ import '../../app/routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/errors/error_messages.dart';
 import '../../core/widgets/soft_card.dart';
+import '../../data/repositories/admin_repository.dart';
 import '../../data/repositories/student_repository.dart';
+import '../admin/admin_home_page.dart';
 
 /// تبويب الحساب: بيانات الطالب وتسجيل الخروج.
 /// التعديل والإعدادات وحذف الحساب تُضاف في خطوات لاحقة.
@@ -18,12 +20,14 @@ class AccountPage extends StatefulWidget {
 class _AccountPageState extends State<AccountPage> {
   final _repo = StudentRepository();
   late Future<Map<String, dynamic>?> _profile;
+  late Future<bool> _isAdmin;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
     _profile = _repo.fetchProfile();
+    _isAdmin = AdminRepository().isAdmin().catchError((_) => false);
   }
 
   Future<void> _signOut() async {
@@ -74,6 +78,24 @@ class _AccountPageState extends State<AccountPage> {
                   const SizedBox(height: 12),
                   _Line(label: 'البريد', value: _repo.email),
                 ],
+              ),
+            );
+          },
+        ),
+        FutureBuilder<bool>(
+          future: _isAdmin,
+          builder: (context, snap) {
+            if (snap.data != true) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AdminHomePage(),
+                  ),
+                ),
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                label: const Text('لوحة الإدارة'),
               ),
             );
           },

@@ -27,6 +27,21 @@ const _rpcMessages = {
   'attempt_not_found': 'تعذر العثور على محاولة الامتحان',
   'attempt_not_active': 'انتهى وقت الامتحان',
   'question_not_in_exam': 'هذا السؤال لا يتبع الامتحان',
+  'exam_not_ready': 'هذا الامتحان غير جاهز بعد، حاول لاحقاً',
+  'admin_only': 'هذه العملية للمشرفين فقط',
+  'exam_has_attempts': 'لا يمكن التعديل: بدأ طلاب هذا الامتحان بالفعل',
+  'session_has_attempts': 'لا يمكن حذف دورة بدأ فيها طلاب أو لها نتائج',
+  'question_text_required': 'نص السؤال مطلوب',
+  'mark_invalid': 'درجة السؤال يجب أن تكون أكبر من صفر',
+  'options_invalid': 'عدد الخيارات يجب أن يكون بين 2 و6',
+  'correct_answer_invalid': 'حدد الإجابة الصحيحة',
+  'no_book_for_subject': 'لا يوجد كتاب مسجل لهذه المادة، سجّل كتابها أولاً',
+  'question_not_found': 'تعذر العثور على السؤال',
+  'import_empty': 'لا توجد أسئلة في الملف',
+  'import_too_many': 'الحد الأقصى 200 سؤال في المرة الواحدة',
+  'subject_not_in_track': 'هذه المادة ليست ضمن مواد المساق',
+  'elective_must_be_day_7': 'المادة الاختيارية تكون في اليوم السابع فقط',
+  'exam_day_taken': 'هذا اليوم مشغول بمادة أساسية أخرى في المساق نفسه',
 };
 
 /// يحوّل أي خطأ إلى رسالة عربية مفهومة للطالب.
@@ -40,10 +55,23 @@ String arabicError(Object error) {
     }
     return 'تعذر إكمال الطلب، حاول مرة أخرى';
   }
-  if (error is PostgrestException) {
-    for (final entry in _rpcMessages.entries) {
-      if (error.message.contains(entry.key)) return entry.value;
-    }
+  // الخطأ قد يصل مغلّفاً بـ Exception من _step، فنفحص نصه كله.
+  final text =
+      error is PostgrestException ? error.message : error.toString();
+  final row = RegExp(r'import_row_(\d+)_(text|mark|type|options|correct)')
+      .firstMatch(text);
+  if (row != null) {
+    const what = {
+      'text': 'نص السؤال مفقود',
+      'mark': 'الدرجة غير صحيحة',
+      'type': 'نوع السؤال غير مدعوم',
+      'options': 'الخيارات غير صحيحة (2–6 خيارات، غير فارغة ولا مكررة)',
+      'correct': 'الإجابة الصحيحة غير موجودة بين الخيارات',
+    };
+    return 'السؤال رقم ${row.group(1)}: ${what[row.group(2)]}';
+  }
+  for (final entry in _rpcMessages.entries) {
+    if (text.contains(entry.key)) return entry.value;
   }
   return 'حدث خطأ، تحقق من الاتصال وحاول مرة أخرى';
 }
