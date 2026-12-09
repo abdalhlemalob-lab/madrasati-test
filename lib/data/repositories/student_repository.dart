@@ -156,6 +156,89 @@ class HomeData {
   final int? rank;
 }
 
+enum ExamPhase {
+  upcoming,
+  open,
+  inProgress,
+  awaitingResult,
+  finished,
+  missed,
+}
+
+class ExamItem {
+  const ExamItem({
+    required this.id,
+    required this.subjectName,
+    required this.isElective,
+    required this.examDay,
+    required this.opensAt,
+    required this.closesAt,
+    required this.durationMinutes,
+    required this.sessionTitle,
+    this.attemptId,
+    this.attemptStatus,
+    this.attemptExpiresAt,
+    this.score,
+  });
+
+  /// معرّف مادة الامتحان في الدورة (exam_session_subjects).
+  final String id;
+  final String subjectName;
+  final bool isElective;
+  final int examDay;
+  final DateTime opensAt;
+  final DateTime closesAt;
+  final int durationMinutes;
+  final String sessionTitle;
+  final String? attemptId;
+  final String? attemptStatus;
+  final DateTime? attemptExpiresAt;
+  final double? score;
+
+  ExamPhase phase(DateTime serverNow) {
+    if (score != null) return ExamPhase.finished;
+    if (attemptStatus == 'in_progress' &&
+        attemptExpiresAt != null &&
+        serverNow.isBefore(attemptExpiresAt!)) {
+      return ExamPhase.inProgress;
+    }
+    if (attemptId != null) return ExamPhase.awaitingResult;
+    if (serverNow.isBefore(opensAt)) return ExamPhase.upcoming;
+    if (serverNow.isBefore(closesAt)) return ExamPhase.open;
+    return ExamPhase.missed;
+  }
+}
+
+class ExamsData {
+  const ExamsData({required this.exams, required this.serverOffset});
+
+  final List<ExamItem> exams;
+
+  /// الفرق بين ساعة الخادم وساعة الجهاز.
+  final Duration serverOffset;
+
+  DateTime get serverNow => DateTime.now().toUtc().add(serverOffset);
+}
+
+class ExamAttemptInfo {
+  const ExamAttemptInfo({
+    required this.id,
+    required this.status,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String status;
+  final DateTime? expiresAt;
+}
+
+class ExamResult {
+  const ExamResult({required this.score, required this.correctCount});
+
+  final double score;
+  final int? correctCount;
+}
+
 /// كل الاتصال بالخادم يمر من هنا.
 /// الكتابة عبر دوال RPC فقط، والقراءة المباشرة للجداول المسموحة.
 class StudentRepository {
@@ -522,5 +605,200 @@ class StudentRepository {
     } catch (e) {
       throw Exception('book-download: $e');
     }
+  }
+
+  Future<Duration> fetchServerOffset() async {
+    final res = await _step('server-time', _db.rpc('get_server_time'));
+    final server = DateTime.parse(res as String).toUtc();
+    return server.difference(DateTime.now().toUtc());
+  }
+
+  /// امتحانات الطالب في دورات غير المسودة، مع حالة محاولته ونتيجته.
+  Future<ExamsData> fetchExams() async {
+    final id = uid;
+    if (id == null) throw StateError('not_authenticated');
+    final offset = await fetchServerOffset();
+
+    final trackId = await fetchSelectedTrackId();
+    if (trackId == null) return ExamsData(exams: [], serverOffset: offset);
+
+    final subjectRows = await _step(
+      'exam-subjects',
+      _db
+          .from('student_subjects')
+          .select('subject_id, is_elective')
+          .eq('student_id', id),
+    );
+    final electiveBy = {
+      for (final r in subjectRows)
+        r['subject_id'] as String: r['is_elective'] as bool,
+    };
+    if (electiveBy.isEmpty) return ExamsData(exams: [], serverOffset: offset);
+
+    final rows = await _step(
+      'exams',
+      _db
+          .from('exam_session_subjects')
+          .select('id, subject_id, exam_day, opens_at, closes_at, '
+              'subjects(name_ar), '
+              'exam_sessions(title_ar, status, subject_duration_minutes)')
+          .eq('track_id', trackId)
+          .inFilter('subject_id', electiveBy.keys.toList())
+          .order('exam_day'),
+    );
+
+    final attemptRows = await _step(
+      'exam-attempts',
+      _db
+          .from('exam_attempts')
+          .select('id, exam_session_subject_id, status, expires_at')
+          .eq('student_id', id),
+    );
+    final attempts = {
+      for (final a in attemptRows) a['exam_session_subject_id'] as String: a,
+    };
+
+    final resultRows = await _step(
+      'exam-results',
+      _db
+          .from('subject_results')
+          .select('exam_session_subject_id, score, status')
+          .eq('student_id', id),
+    );
+    final results = {
+      for (final r in resultRows)
+        if (r['status'] == 'published')
+          r['exam_session_subject_id'] as String: (r['score'] as num).toDouble(),
+    };
+
+    final exams = <ExamItem>[];
+    for (final r in rows) {
+      final session = r['exam_sessions'] as Map<String, dynamic>;
+      if (session['status'] == 'draft') continue;
+      final essId = r['id'] as String;
+      final attempt = attempts[essId];
+      exams.add(ExamItem(
+        id: essId,
+        subjectName: (r['subjects'] as Map<String, dynamic>)['name_ar'] as String,
+        isElective: electiveBy[r['subject_id'] as String] ?? false,
+        examDay: (r['exam_day'] as num).toInt(),
+        opensAt: DateTime.parse(r['opens_at'] as String).toUtc(),
+        closesAt: DateTime.parse(r['closes_at'] as String).toUtc(),
+        durationMinutes: (session['subject_duration_minutes'] as num).toInt(),
+        sessionTitle: session['title_ar'] as String,
+        attemptId: attempt?['id'] as String?,
+        attemptStatus: attempt?['status'] as String?,
+        attemptExpiresAt: attempt?['expires_at'] == null
+            ? null
+            : DateTime.parse(attempt!['expires_at'] as String).toUtc(),
+        score: results[essId],
+      ));
+    }
+    return ExamsData(exams: exams, serverOffset: offset);
+  }
+
+  Future<ExamAttemptInfo> startExamAttempt(String examSessionSubjectId) async {
+    final res = await _step(
+      'start-exam',
+      _db.rpc('start_exam_attempt', params: {
+        'p_exam_session_subject_id': examSessionSubjectId,
+      }),
+    );
+    final m = res as Map<String, dynamic>;
+    return ExamAttemptInfo(
+      id: m['id'] as String,
+      status: m['status'] as String,
+      expiresAt: m['expires_at'] == null
+          ? null
+          : DateTime.parse(m['expires_at'] as String).toUtc(),
+    );
+  }
+
+  /// أسئلة المحاولة النشطة بلا إجاباتها الصحيحة.
+  Future<List<QuizQuestion>> fetchExamQuestions(String attemptId) async {
+    final res = await _step(
+      'exam-questions',
+      _db.rpc('get_exam_questions', params: {'p_attempt_id': attemptId}),
+    );
+    return (res as List).cast<Map<String, dynamic>>().map((r) {
+      final isTf = r['question_type'] == 'true_false';
+      final List<QuizOption> options;
+      if (isTf) {
+        options = const [
+          QuizOption(label: 'صح', value: true),
+          QuizOption(label: 'خطأ', value: false),
+        ];
+      } else {
+        final list = (r['options'] as List<dynamic>).cast<String>();
+        options = [
+          for (var i = 0; i < list.length; i++)
+            QuizOption(label: list[i], value: i),
+        ];
+      }
+      return QuizQuestion(
+        id: r['id'] as String,
+        text: r['question_text'] as String,
+        options: options,
+        isTrueFalse: isTf,
+      );
+    }).toList();
+  }
+
+  Future<Map<String, Object>> fetchSavedExamAnswers(String attemptId) async {
+    final rows = await _step(
+      'exam-saved',
+      _db
+          .from('exam_answers')
+          .select('exam_question_id, answer_value')
+          .eq('attempt_id', attemptId),
+    );
+    return {
+      for (final r in rows)
+        if (r['answer_value'] != null)
+          r['exam_question_id'] as String: r['answer_value'] as Object,
+    };
+  }
+
+  Future<void> saveExamAnswer(
+    String attemptId,
+    String questionId,
+    Object value,
+  ) async {
+    await _step(
+      'save-answer',
+      _db.rpc('save_exam_answer', params: {
+        'p_attempt_id': attemptId,
+        'p_question_id': questionId,
+        'p_answer': value,
+      }),
+    );
+  }
+
+  /// يُرجع 'submitted' أو 'expired' إن انتهى الوقت قبل التسليم.
+  Future<String> submitExam(String attemptId) async {
+    final res = await _step(
+      'submit-exam',
+      _db.rpc('submit_exam_attempt', params: {'p_attempt_id': attemptId}),
+    );
+    return res as String;
+  }
+
+  Future<ExamResult?> fetchExamResult(String examSessionSubjectId) async {
+    final id = uid;
+    if (id == null) return null;
+    final row = await _step(
+      'exam-result',
+      _db
+          .from('subject_results')
+          .select('score, correct_count, status')
+          .eq('student_id', id)
+          .eq('exam_session_subject_id', examSessionSubjectId)
+          .maybeSingle(),
+    );
+    if (row == null || row['status'] != 'published') return null;
+    return ExamResult(
+      score: (row['score'] as num).toDouble(),
+      correctCount: (row['correct_count'] as num?)?.toInt(),
+    );
   }
 }

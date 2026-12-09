@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/widgets/state_views.dart';
 import '../account/account_page.dart';
+import '../exams/exams_page.dart';
 import '../home/home_page.dart';
 
 /// الهيكل الرئيسي بعد الدخول: خمس تبويبات في شريط سفلي.
@@ -18,10 +19,7 @@ class _MainShellState extends State<MainShell> {
 
   static const _pages = <Widget>[
     HomePage(),
-    EmptyStateView(
-      title: 'الامتحانات',
-      message: 'تُبنى هذه الصفحة في خطوة لاحقة.',
-    ),
+    ExamsPage(),
     EmptyStateView(
       title: 'الترتيب',
       message: 'يظهر الترتيب بعد اكتمال امتحانات المواد السبع.',
