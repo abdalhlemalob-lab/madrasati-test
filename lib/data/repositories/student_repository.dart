@@ -801,4 +801,81 @@ class StudentRepository {
       correctCount: (row['correct_count'] as num?)?.toInt(),
     );
   }
+
+  // ===== الترتيب =====
+
+  Future<RankingStatus> fetchRankingStatus() async {
+    final res = await _step('ranking-status', _db.rpc('get_ranking_status'));
+    final rows = res as List;
+    if (rows.isEmpty) return const RankingStatus(state: 'no_track');
+    final r = rows.first as Map<String, dynamic>;
+    return RankingStatus(
+      state: r['state'] as String,
+      rank: (r['rank_position'] as num?)?.toInt(),
+      total: (r['total_students'] as num?)?.toInt(),
+      average: (r['final_average'] as num?)?.toDouble(),
+      totalScore: (r['total_score'] as num?)?.toDouble(),
+    );
+  }
+
+  Future<List<RankingEntry>> fetchRanking({int limit = 103}) async {
+    final res = await _step(
+      'ranking',
+      _db.rpc('get_ranking', params: {'p_limit': limit}),
+    );
+    return (res as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      final path = r['avatar_path'] as String?;
+      return RankingEntry(
+        rank: (r['rank_position'] as num).toInt(),
+        name: r['display_name'] as String,
+        avatarUrl: (path == null || path.isEmpty)
+            ? null
+            : _db.storage.from('avatars').getPublicUrl(path),
+        elective: r['elective_subject_name'] as String?,
+        average: (r['final_average'] as num).toDouble(),
+        totalScore: (r['total_score'] as num).toDouble(),
+        isMe: r['is_me'] as bool,
+      );
+    }).toList();
+  }
+}
+
+/// حالة ترتيب الطالب: no_track، incomplete، not_ended، ready.
+class RankingStatus {
+  const RankingStatus({
+    required this.state,
+    this.rank,
+    this.total,
+    this.average,
+    this.totalScore,
+  });
+
+  final String state;
+  final int? rank;
+  final int? total;
+  final double? average;
+  final double? totalScore;
+
+  bool get isReady => state == 'ready';
+}
+
+class RankingEntry {
+  const RankingEntry({
+    required this.rank,
+    required this.name,
+    required this.avatarUrl,
+    required this.elective,
+    required this.average,
+    required this.totalScore,
+    required this.isMe,
+  });
+
+  final int rank;
+  final String name;
+  final String? avatarUrl;
+  final String? elective;
+  final double average;
+  final double totalScore;
+  final bool isMe;
 }
