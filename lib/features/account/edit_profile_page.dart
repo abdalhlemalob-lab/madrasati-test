@@ -178,6 +178,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                            ),
                             onPressed: _busy ? null : _pickAvatar,
                             icon: const Icon(Icons.photo_camera_outlined),
                             label: const Text('تغيير الصورة'),
@@ -185,6 +188,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           if (avatarPath != null && avatarPath.isNotEmpty) ...[
                             const SizedBox(width: 8),
                             TextButton(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                              ),
                               onPressed: _busy ? null : _removeAvatar,
                               child: const Text('إزالة'),
                             ),
