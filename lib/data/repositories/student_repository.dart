@@ -1,8 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/env.dart';
+
+/// يزداد رقمه كلما تغيّرت بيانات الملف الشخصي (الصورة أو الاسم)،
+/// فتعيد الشاشة الرئيسية تحميل نفسها.
+final ValueNotifier<int> profileChanged = ValueNotifier<int>(0);
 
 /// الشاشة الأولى التي يجب أن يراها الطالب حسب حالته.
 enum StartStep { login, completeProfile, track, elective, home, admin, suspended, deleted }
@@ -140,6 +145,7 @@ class HomeData {
   const HomeData({
     required this.realName,
     required this.aliasName,
+    required this.avatarUrl,
     required this.trackName,
     required this.subjects,
     required this.points,
@@ -148,6 +154,7 @@ class HomeData {
 
   final String realName;
   final String? aliasName;
+  final String? avatarUrl;
   final String trackName;
   final List<HomeSubject> subjects;
   final int points;
@@ -315,6 +322,7 @@ class StudentRepository {
   /// تغيير الاسم المستعار (مرة كل 30 يوماً، والخادم يفرض ذلك).
   Future<void> changeAlias(String alias) async {
     await _db.rpc('change_alias_name', params: {'p_alias': alias});
+    profileChanged.value++;
   }
 
   /// يرفع صورة PNG جديدة ويربطها بالحساب، ثم يحذف القديمة إن وجدت.
@@ -329,11 +337,13 @@ class StudentRepository {
         );
     await _db.rpc('set_avatar', params: {'p_path': path, 'p_source': 'uploaded'});
     await _removeOldAvatar(oldPath);
+    profileChanged.value++;
   }
 
   Future<void> removeAvatar({String? oldPath}) async {
     await _db.rpc('set_avatar', params: {'p_path': null, 'p_source': 'default'});
     await _removeOldAvatar(oldPath);
+    profileChanged.value++;
   }
 
   Future<void> _removeOldAvatar(String? oldPath) async {
@@ -535,6 +545,7 @@ class StudentRepository {
     return HomeData(
       realName: (profile?['real_name'] as String?) ?? '',
       aliasName: profile?['alias_name'] as String?,
+      avatarUrl: avatarUrlFor(profile?['avatar_path'] as String?),
       trackName: trackName,
       subjects: subjects,
       points: points,

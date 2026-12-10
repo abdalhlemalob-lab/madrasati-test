@@ -5,6 +5,7 @@ import '../../core/errors/error_messages.dart';
 import '../../core/widgets/disclaimer_banner.dart';
 import '../../core/widgets/soft_card.dart';
 import '../../core/widgets/state_views.dart';
+import '../../core/widgets/user_avatar.dart';
 import '../../data/repositories/student_repository.dart';
 import '../subject/subject_page.dart';
 
@@ -25,6 +26,17 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _future = _repo.fetchHomeData();
+    profileChanged.addListener(_onProfileChanged);
+  }
+
+  @override
+  void dispose() {
+    profileChanged.removeListener(_onProfileChanged);
+    super.dispose();
+  }
+
+  void _onProfileChanged() {
+    if (mounted) _reload();
   }
 
   void _reload() => setState(() => _future = _repo.fetchHomeData());
@@ -84,11 +96,10 @@ class _HomeContent extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                const CircleAvatar(
-                  radius: 28,
-                  backgroundColor: AppColors.greyLight,
-                  child: Icon(Icons.person_rounded,
-                      size: 32, color: AppColors.charcoal),
+                UserAvatar(
+                  name: data.aliasName ?? data.realName,
+                  url: data.avatarUrl,
+                  size: 56,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
