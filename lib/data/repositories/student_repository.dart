@@ -301,9 +301,78 @@ class StudentRepository {
     if (id == null) return null;
     return _db
         .from('profiles')
-        .select('real_name, alias_name')
+        .select('real_name, alias_name, avatar_path, alias_changed_at')
         .eq('id', id)
         .maybeSingle();
+  }
+
+  /// الرابط العام لصورة الطالب، أو null إن لم يرفع صورة.
+  String? avatarUrlFor(String? path) {
+    if (path == null || path.isEmpty) return null;
+    return _db.storage.from('avatars').getPublicUrl(path);
+  }
+
+  /// تغيير الاسم المستعار (مرة كل 30 يوماً، والخادم يفرض ذلك).
+  Future<void> changeAlias(String alias) async {
+    await _db.rpc('change_alias_name', params: {'p_alias': alias});
+  }
+
+  /// يرفع صورة PNG جديدة ويربطها بالحساب، ثم يحذف القديمة إن وجدت.
+  Future<void> uploadAvatar(Uint8List png, {String? oldPath}) async {
+    final id = uid;
+    if (id == null) throw Exception('not_authenticated');
+    final path = '$id/avatar_${DateTime.now().millisecondsSinceEpoch}.png';
+    await _db.storage.from('avatars').uploadBinary(
+          path,
+          png,
+          fileOptions: const FileOptions(contentType: 'image/png'),
+        );
+    await _db.rpc('set_avatar', params: {'p_path': path, 'p_source': 'uploaded'});
+    await _removeOldAvatar(oldPath);
+  }
+
+  Future<void> removeAvatar({String? oldPath}) async {
+    await _db.rpc('set_avatar', params: {'p_path': null, 'p_source': 'default'});
+    await _removeOldAvatar(oldPath);
+  }
+
+  Future<void> _removeOldAvatar(String? oldPath) async {
+    if (oldPath == null || oldPath.isEmpty) return;
+    try {
+      await _db.storage.from('avatars').remove([oldPath]);
+    } catch (_) {
+      // حذف الصورة القديمة محاولة اختيارية، فلا نفشل العملية بسببها.
+    }
+  }
+
+  /// إعدادات الطالب: وضع الاسم في الترتيب والإشعارات والصوت.
+  Future<Map<String, dynamic>> fetchSettings() async {
+    final id = uid;
+    if (id == null) throw Exception('not_authenticated');
+    final row = await _db
+        .from('student_settings')
+        .select(
+            'ranking_name_mode, exam_notifications, result_notifications, sound_enabled')
+        .eq('student_id', id)
+        .maybeSingle();
+    return row ??
+        {
+          'ranking_name_mode': 'alias',
+          'exam_notifications': true,
+          'result_notifications': true,
+          'sound_enabled': true,
+        };
+  }
+
+  Future<void> updateSettings(Map<String, dynamic> changes) async {
+    final id = uid;
+    if (id == null) throw Exception('not_authenticated');
+    await _db.from('student_settings').update(changes).eq('student_id', id);
+  }
+
+  /// تغيير كلمة المرور لطالب داخل التطبيق.
+  Future<void> changePassword(String newPassword) async {
+    await _db.auth.updateUser(UserAttributes(password: newPassword));
   }
 
   Future<void> completeProfile(String realName, String alias) async {

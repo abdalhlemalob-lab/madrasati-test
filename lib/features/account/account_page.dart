@@ -4,9 +4,12 @@ import '../../app/routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/errors/error_messages.dart';
 import '../../core/widgets/soft_card.dart';
+import '../../core/widgets/user_avatar.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../../data/repositories/student_repository.dart';
 import '../admin/admin_home_page.dart';
+import 'edit_profile_page.dart';
+import 'settings_page.dart';
 import '../legal/delete_account_page.dart';
 import '../legal/help_page.dart';
 import '../legal/legal_content.dart';
@@ -37,6 +40,13 @@ class _AccountPageState extends State<AccountPage> {
   void _open(Widget page) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  /// يفتح صفحة قد تغيّر بيانات الطالب، ثم يحدّث البطاقة عند العودة.
+  Future<void> _openAndRefresh(Widget page) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    if (mounted) setState(() => _profile = _repo.fetchProfile());
   }
 
   Future<void> _signOut() async {
@@ -78,6 +88,14 @@ class _AccountPageState extends State<AccountPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Center(
+                    child: UserAvatar(
+                      name: (p?['alias_name'] as String?) ?? '',
+                      url: _repo.avatarUrlFor(p?['avatar_path'] as String?),
+                      size: 84,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   _Line(label: 'الاسم', value: p?['real_name'] as String?),
                   const SizedBox(height: 12),
                   _Line(
@@ -90,6 +108,24 @@ class _AccountPageState extends State<AccountPage> {
               ),
             );
           },
+        ),
+        const SizedBox(height: 16),
+        SoftCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              _MenuTile(
+                icon: Icons.edit_outlined,
+                label: 'تعديل الملف الشخصي',
+                onTap: () => _openAndRefresh(const EditProfilePage()),
+              ),
+              _MenuTile(
+                icon: Icons.settings_outlined,
+                label: 'الإعدادات',
+                onTap: () => _open(const SettingsPage()),
+              ),
+            ],
+          ),
         ),
         FutureBuilder<bool>(
           future: _isAdmin,
