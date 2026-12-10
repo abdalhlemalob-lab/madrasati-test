@@ -4,6 +4,7 @@ import '../../app/routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/errors/error_messages.dart';
 import '../../data/repositories/student_repository.dart';
+import 'forgot_password_page.dart';
 
 /// تسجيل الدخول وإنشاء الحساب بالبريد وكلمة المرور.
 /// تسجيل Google وFacebook يُضاف لاحقاً بعد ضبط المزودين.
@@ -132,6 +133,16 @@ class _LoginPageState extends State<LoginPage> {
                         )
                       : Text(_isRegister ? 'إنشاء الحساب' : 'دخول'),
                 ),
+                if (!_isRegister)
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => ForgotPasswordPage(
+                                  initialEmail: _email.text.trim()),
+                            )),
+                    child: const Text('نسيت كلمة المرور؟'),
+                  ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: _busy

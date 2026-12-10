@@ -275,6 +275,22 @@ class StudentRepository {
     await _db.auth.signOut();
   }
 
+  /// استعادة كلمة المرور: يرسل الخادم رمزاً من 6 أرقام إلى البريد.
+  Future<void> sendRecoveryCode(String email) async {
+    await _db.auth.resetPasswordForEmail(email);
+  }
+
+  /// يتحقق من الرمز (فيصير الطالب داخلاً) ثم يضبط كلمة المرور الجديدة.
+  Future<void> resetPasswordWithCode(
+      String email, String code, String newPassword) async {
+    await _db.auth.verifyOTP(
+      email: email,
+      token: code,
+      type: OtpType.recovery,
+    );
+    await _db.auth.updateUser(UserAttributes(password: newPassword));
+  }
+
   /// طلب حذف الحساب: يُعطَّل فوراً ويُحذف نهائياً من الإدارة.
   Future<void> requestAccountDeletion() async {
     await _db.rpc('request_account_deletion');

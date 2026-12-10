@@ -63,6 +63,18 @@ String arabicError(Object error) {
     if (m.contains('not confirmed')) {
       return 'يجب تأكيد البريد أولاً، راجع رسالة التحقق';
     }
+    if (m.contains('otp') || m.contains('token') || m.contains('expired')) {
+      return 'الرمز غير صحيح أو انتهت صلاحيته';
+    }
+    if (m.contains('different from the old')) {
+      return 'كلمة المرور الجديدة مطابقة للقديمة، اختر كلمة أخرى';
+    }
+    if (m.contains('rate limit') || m.contains('seconds')) {
+      return 'محاولات كثيرة، انتظر قليلاً ثم حاول مجدداً';
+    }
+    if (m.contains('password')) {
+      return 'كلمة المرور ضعيفة، استخدم 8 أحرف على الأقل';
+    }
     return 'تعذر إكمال الطلب، حاول مرة أخرى';
   }
   // الخطأ قد يصل مغلّفاً بـ Exception من _step، فنفحص نصه كله.
