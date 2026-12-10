@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme/app_colors.dart';
@@ -62,7 +61,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       if (mounted) {
         setState(() {
           _noticeIsError = true;
-          _notice = _withDetail(e);
+          _notice = arabicError(e);
         });
       }
     } finally {
@@ -92,21 +91,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       if (mounted) {
         setState(() {
           _noticeIsError = true;
-          _notice = _withDetail(e);
+          _notice = arabicError(e);
         });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  // تفصيل تقني مؤقت لتشخيص المشكلة، نحذفه بعد نجاح التجربة.
-  String _withDetail(Object e) {
-    final base = arabicError(e);
-    if (e is AuthException) {
-      return '$base\n(${e.statusCode ?? '-'}: ${e.message})';
-    }
-    return '$base\n($e)';
   }
 
   Widget _spinner() => const SizedBox(
