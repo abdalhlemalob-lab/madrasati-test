@@ -27,7 +27,6 @@ const _rpcMessages = {
   'attempt_not_found': 'تعذر العثور على محاولة الامتحان',
   'attempt_not_active': 'انتهى وقت الامتحان',
   'question_not_in_exam': 'هذا السؤال لا يتبع الامتحان',
-  'lesson_not_found': 'تعذر العثور على الدرس',
   'book_not_found': 'تعذر العثور على الكتاب',
   'unit_order_invalid': 'رقم الوحدة يجب أن يكون 1 أو أكثر',
   'unit_title_required': 'عنوان الوحدة مفقود في الملف',
