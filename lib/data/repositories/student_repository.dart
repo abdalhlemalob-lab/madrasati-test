@@ -275,6 +275,11 @@ class StudentRepository {
     await _db.auth.signOut();
   }
 
+  /// طلب حذف الحساب: يُعطَّل فوراً ويُحذف نهائياً من الإدارة.
+  Future<void> requestAccountDeletion() async {
+    await _db.rpc('request_account_deletion');
+  }
+
   Future<Map<String, dynamic>?> fetchProfile() async {
     final id = uid;
     if (id == null) return null;

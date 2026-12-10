@@ -7,6 +7,10 @@ import '../../core/widgets/soft_card.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../../data/repositories/student_repository.dart';
 import '../admin/admin_home_page.dart';
+import '../legal/delete_account_page.dart';
+import '../legal/help_page.dart';
+import '../legal/legal_content.dart';
+import '../legal/legal_page.dart';
 
 /// تبويب الحساب: بيانات الطالب وتسجيل الخروج.
 /// التعديل والإعدادات وحذف الحساب تُضاف في خطوات لاحقة.
@@ -28,6 +32,11 @@ class _AccountPageState extends State<AccountPage> {
     super.initState();
     _profile = _repo.fetchProfile();
     _isAdmin = AdminRepository().isAdmin().catchError((_) => false);
+  }
+
+  void _open(Widget page) {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   Future<void> _signOut() async {
@@ -100,6 +109,40 @@ class _AccountPageState extends State<AccountPage> {
             );
           },
         ),
+        const SizedBox(height: 20),
+        SoftCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              _MenuTile(
+                icon: Icons.help_outline_rounded,
+                label: 'مساعدة وتواصل',
+                onTap: () => _open(const HelpPage()),
+              ),
+              _MenuTile(
+                icon: Icons.privacy_tip_outlined,
+                label: 'سياسة الخصوصية',
+                onTap: () => _open(const LegalPage(
+                  title: 'سياسة الخصوصية',
+                  sections: privacySections,
+                )),
+              ),
+              _MenuTile(
+                icon: Icons.description_outlined,
+                label: 'الشروط والأحكام',
+                onTap: () => _open(const LegalPage(
+                  title: 'الشروط والأحكام',
+                  sections: termsSections,
+                )),
+              ),
+              _MenuTile(
+                icon: Icons.delete_outline_rounded,
+                label: 'حذف الحساب',
+                onTap: () => _open(const DeleteAccountPage()),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 24),
         OutlinedButton.icon(
           onPressed: _busy ? null : _signOut,
@@ -131,6 +174,28 @@ class _Line extends StatelessWidget {
           style: theme.textTheme.bodyLarge,
         ),
       ],
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(label),
+      trailing: const Icon(Icons.chevron_left, color: AppColors.grey),
+      onTap: onTap,
     );
   }
 }
