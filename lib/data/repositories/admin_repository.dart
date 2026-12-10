@@ -174,6 +174,76 @@ class AdminReviewQuestion {
   final String? explanation;
 }
 
+
+class AdminStudent {
+  const AdminStudent({
+    required this.id,
+    required this.realName,
+    required this.alias,
+    required this.email,
+    required this.status,
+    required this.createdAt,
+    required this.trackName,
+    required this.electiveName,
+    required this.completedSubjects,
+    required this.average,
+  });
+
+  final String id;
+  final String? realName;
+  final String? alias;
+  final String? email;
+  final String status; // active | suspended | deleted
+  final DateTime createdAt;
+  final String? trackName;
+  final String? electiveName;
+  final int? completedSubjects;
+  final double? average;
+
+  String get displayName =>
+      (realName != null && realName!.isNotEmpty) ? realName! : (email ?? 'طالب');
+}
+
+class AdminStudentExam {
+  const AdminStudentExam({
+    required this.sessionTitle,
+    required this.subjectName,
+    required this.examDay,
+    required this.attemptStatus,
+    required this.score,
+    required this.correctCount,
+  });
+
+  final String sessionTitle;
+  final String subjectName;
+  final int examDay;
+  final String? attemptStatus;
+  final double? score;
+  final int? correctCount;
+}
+
+class AdminSessionStat {
+  const AdminSessionStat({
+    required this.trackName,
+    required this.subjectName,
+    required this.examDay,
+    required this.eligible,
+    required this.started,
+    required this.finished,
+    required this.average,
+    required this.zeros,
+  });
+
+  final String trackName;
+  final String subjectName;
+  final int examDay;
+  final int eligible;
+  final int started;
+  final int finished;
+  final double? average;
+  final int zeros;
+}
+
 /// عمليات الإدارة. تُستدعى من شاشات المشرف فقط، والخادم يتحقق من الصلاحية.
 /// لا نغلّف الأخطاء هنا حتى تصل رسالة الخادم لـ arabicError.
 class AdminRepository {
@@ -603,5 +673,78 @@ class AdminRepository {
       'p_replace': replace,
     }));
     return (res as num).toInt();
+  }
+
+  // ===== الطلاب والمتابعة =====
+
+  Future<List<AdminStudent>> students({
+    String? search,
+    String? status,
+    int offset = 0,
+  }) async {
+    final rows = await _t(_db.rpc('admin_students', params: {
+      'p_search': search,
+      'p_status': status,
+      'p_limit': 50,
+      'p_offset': offset,
+    }));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      return AdminStudent(
+        id: r['id'] as String,
+        realName: r['real_name'] as String?,
+        alias: r['alias_name'] as String?,
+        email: r['email'] as String?,
+        status: r['account_status'] as String,
+        createdAt: DateTime.parse(r['created_at'] as String).toUtc(),
+        trackName: r['track_name'] as String?,
+        electiveName: r['elective_name'] as String?,
+        completedSubjects: (r['completed_subjects'] as num?)?.toInt(),
+        average: (r['final_average'] as num?)?.toDouble(),
+      );
+    }).toList();
+  }
+
+  Future<List<AdminStudentExam>> studentExams(String studentId) async {
+    final rows = await _t(
+        _db.rpc('admin_student_exams', params: {'p_student': studentId}));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      return AdminStudentExam(
+        sessionTitle: r['session_title'] as String,
+        subjectName: r['subject_name'] as String,
+        examDay: (r['exam_day'] as num).toInt(),
+        attemptStatus: r['attempt_status'] as String?,
+        score: (r['score'] as num?)?.toDouble(),
+        correctCount: (r['correct_count'] as num?)?.toInt(),
+      );
+    }).toList();
+  }
+
+  Future<void> setAccountStatus(String studentId, String status) async {
+    await _t(_db.rpc('admin_set_account_status',
+        params: {'p_student': studentId, 'p_status': status}));
+  }
+
+  Future<void> purgeAccount(String studentId) async {
+    await _t(_db.rpc('admin_purge_account', params: {'p_student': studentId}));
+  }
+
+  Future<List<AdminSessionStat>> sessionStats(String sessionId) async {
+    final rows = await _t(
+        _db.rpc('admin_session_stats', params: {'p_session': sessionId}));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      return AdminSessionStat(
+        trackName: r['track_name'] as String,
+        subjectName: r['subject_name'] as String,
+        examDay: (r['exam_day'] as num).toInt(),
+        eligible: (r['eligible'] as num).toInt(),
+        started: (r['started'] as num).toInt(),
+        finished: (r['finished'] as num).toInt(),
+        average: (r['average_score'] as num?)?.toDouble(),
+        zeros: (r['zero_count'] as num).toInt(),
+      );
+    }).toList();
   }
 }

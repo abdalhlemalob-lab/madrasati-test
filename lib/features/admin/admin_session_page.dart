@@ -8,6 +8,7 @@ import '../../core/widgets/state_views.dart';
 import '../../data/repositories/admin_repository.dart';
 import 'admin_exam_questions_page.dart';
 import 'admin_sessions_page.dart';
+import 'admin_stats_page.dart';
 import 'admin_widgets.dart';
 
 class _SessionBundle {
@@ -177,6 +178,13 @@ class _AdminSessionPageState extends State<AdminSessionPage> {
       appBar: AppBar(
         title: Text(_session.title),
         actions: [
+          IconButton(
+            tooltip: 'المؤشرات',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => AdminStatsPage(session: _session),
+            )),
+            icon: const Icon(Icons.bar_chart_rounded),
+          ),
           IconButton(
             tooltip: 'تعديل الدورة',
             onPressed: _edit,

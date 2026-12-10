@@ -6,6 +6,7 @@ import '../auth/complete_profile_page.dart';
 import '../admin/admin_home_page.dart';
 import '../auth/login_page.dart';
 import '../shell/main_shell.dart';
+import 'account_blocked_page.dart';
 import 'elective_page.dart';
 import 'track_choice_page.dart';
 
@@ -71,6 +72,10 @@ class _SessionGateState extends State<SessionGate> {
             return const MainShell();
           case StartStep.admin:
             return const AdminHomePage(standalone: true);
+          case StartStep.suspended:
+            return const AccountBlockedPage(deleted: false);
+          case StartStep.deleted:
+            return const AccountBlockedPage(deleted: true);
         }
       },
     );

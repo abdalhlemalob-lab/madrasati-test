@@ -10,6 +10,7 @@ import '../../data/repositories/student_repository.dart';
 import '../onboarding/track_choice_page.dart';
 import 'admin_books_page.dart';
 import 'admin_sessions_page.dart';
+import 'admin_students_page.dart';
 
 /// رئيسية الإدارة: أرقام سريعة وأقسام العمل.
 class AdminHomePage extends StatefulWidget {
@@ -137,10 +138,16 @@ class _AdminHomePageState extends State<AdminHomePage> {
                     ),
                   ],
                   const SizedBox(height: 10),
-                  const _Entry(
+                  _Entry(
                     icon: Icons.groups_outlined,
                     title: 'الطلاب والمتابعة',
-                    subtitle: 'قريباً',
+                    subtitle: 'بحث، نتائج، إيقاف الحسابات، وطلبات الحذف',
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const AdminStudentsPage(),
+                      ));
+                      _reload();
+                    },
                   ),
                 ],
               ),

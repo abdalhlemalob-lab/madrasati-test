@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config/env.dart';
 
 /// الشاشة الأولى التي يجب أن يراها الطالب حسب حالته.
-enum StartStep { login, completeProfile, track, elective, home, admin }
+enum StartStep { login, completeProfile, track, elective, home, admin, suspended, deleted }
 
 class TrackOption {
   const TrackOption({
@@ -352,6 +352,11 @@ class StudentRepository {
     if (profile == null || profile['real_name'] == null) {
       return StartStep.completeProfile;
     }
+
+    final accountStatus =
+        await _step('account-status', _db.rpc('get_my_account_status'));
+    if (accountStatus == 'suspended') return StartStep.suspended;
+    if (accountStatus == 'deleted') return StartStep.deleted;
 
     final track = await _step(
       'track',
