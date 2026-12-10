@@ -27,6 +27,11 @@ const _rpcMessages = {
   'attempt_not_found': 'تعذر العثور على محاولة الامتحان',
   'attempt_not_active': 'انتهى وقت الامتحان',
   'question_not_in_exam': 'هذا السؤال لا يتبع الامتحان',
+  'lesson_not_found': 'تعذر العثور على الدرس',
+  'book_not_found': 'تعذر العثور على الكتاب',
+  'unit_order_invalid': 'رقم الوحدة يجب أن يكون 1 أو أكثر',
+  'unit_title_required': 'عنوان الوحدة مفقود في الملف',
+  'unit_no_lessons': 'لا توجد دروس في الملف',
   'exam_not_ready': 'هذا الامتحان غير جاهز بعد، حاول لاحقاً',
   'admin_only': 'هذه العملية للمشرفين فقط',
   'exam_has_attempts': 'لا يمكن التعديل: بدأ طلاب هذا الامتحان بالفعل',
@@ -58,20 +63,37 @@ String arabicError(Object error) {
   // الخطأ قد يصل مغلّفاً بـ Exception من _step، فنفحص نصه كله.
   final text =
       error is PostgrestException ? error.message : error.toString();
-  final row = RegExp(r'import_row_(\d+)_(text|mark|type|options|correct)')
+  final lessonErr = RegExp(r'lesson_(\d+)_(title|no_questions|import_row_\d+_\w+)')
       .firstMatch(text);
-  if (row != null) {
-    const what = {
-      'text': 'نص السؤال مفقود',
-      'mark': 'الدرجة غير صحيحة',
-      'type': 'نوع السؤال غير مدعوم',
-      'options': 'الخيارات غير صحيحة (2–6 خيارات، غير فارغة ولا مكررة)',
-      'correct': 'الإجابة الصحيحة غير موجودة بين الخيارات',
-    };
-    return 'السؤال رقم ${row.group(1)}: ${what[row.group(2)]}';
+  if (lessonErr != null) {
+    final n = lessonErr.group(1);
+    final what = lessonErr.group(2)!;
+    if (what == 'title') return 'الدرس $n: العنوان مفقود';
+    if (what == 'no_questions') return 'الدرس $n: لا توجد أسئلة';
+    final inner = _importRowMessage(what);
+    if (inner != null) return 'الدرس $n، $inner';
+  }
+  final rowMsg = _importRowMessage(text);
+  if (rowMsg != null) return rowMsg;
+  if (error is PostgrestException && error.code == '23505') {
+    return 'القيمة مكررة: الرقم أو الاسم مستخدم مسبقاً';
   }
   for (final entry in _rpcMessages.entries) {
     if (text.contains(entry.key)) return entry.value;
   }
   return 'حدث خطأ، تحقق من الاتصال وحاول مرة أخرى';
+}
+
+String? _importRowMessage(String text) {
+  final row = RegExp(r'import_row_(\d+)_(text|mark|type|options|correct)')
+      .firstMatch(text);
+  if (row == null) return null;
+  const what = {
+    'text': 'نص السؤال مفقود',
+    'mark': 'الدرجة غير صحيحة',
+    'type': 'نوع السؤال غير مدعوم',
+    'options': 'الخيارات غير صحيحة (2–6 خيارات، غير فارغة ولا مكررة)',
+    'correct': 'الإجابة الصحيحة غير موجودة بين الخيارات',
+  };
+  return 'السؤال رقم ${row.group(1)}: ${what[row.group(2)]}';
 }

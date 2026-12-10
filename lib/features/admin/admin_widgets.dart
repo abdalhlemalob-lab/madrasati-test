@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -109,6 +113,47 @@ class DateTimeField extends StatelessWidget {
         ),
         child: Text(value),
       ),
+    );
+  }
+}
+
+/// يفتح منتقي الملفات ويقرأ ملف JSON نصاً (null عند الإلغاء أو الفشل).
+Future<String?> pickJsonText(BuildContext context) async {
+  try {
+    final res = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+    );
+    final path = res?.files.single.path;
+    if (path == null) return null;
+    final bytes = await File(path).readAsBytes();
+    return utf8.decode(bytes, allowMalformed: false);
+  } catch (_) {
+    if (context.mounted) {
+      showAdminInfo(context, 'تعذر قراءة الملف، تأكد أنه JSON بترميز UTF-8');
+    }
+    return null;
+  }
+}
+
+/// زر «اختيار ملف JSON» الذي يملأ حقل النص بمحتوى الملف.
+class PickJsonButton extends StatelessWidget {
+  const PickJsonButton({super.key, required this.controller, this.onPicked});
+
+  final TextEditingController controller;
+  final VoidCallback? onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: () async {
+        final text = await pickJsonText(context);
+        if (text == null) return;
+        controller.text = text;
+        onPicked?.call();
+      },
+      icon: const Icon(Icons.attach_file_rounded),
+      label: const Text('اختيار ملف JSON من الجهاز'),
     );
   }
 }

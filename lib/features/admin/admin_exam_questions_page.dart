@@ -598,6 +598,8 @@ class _ImportSheetState extends State<_ImportSheet> {
               style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey),
             ),
             const SizedBox(height: 12),
+            PickJsonButton(controller: _json),
+            const SizedBox(height: 12),
             TextField(
               controller: _json,
               minLines: 6,

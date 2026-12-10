@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config/env.dart';
 
 /// الشاشة الأولى التي يجب أن يراها الطالب حسب حالته.
-enum StartStep { login, completeProfile, track, elective, home }
+enum StartStep { login, completeProfile, track, elective, home, admin }
 
 class TrackOption {
   const TrackOption({
@@ -361,7 +361,11 @@ class StudentRepository {
           .eq('student_id', id)
           .maybeSingle(),
     );
-    if (track == null) return StartStep.track;
+    if (track == null) {
+      // المشرف بلا مسار يدخل لوحة الإدارة مباشرة بدل اختيار المسار.
+      final admin = await _step('is-admin', _db.rpc('is_admin'));
+      return admin == true ? StartStep.admin : StartStep.track;
+    }
 
     final elective = await _step(
       'elective',

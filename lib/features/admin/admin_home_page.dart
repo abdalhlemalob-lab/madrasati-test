@@ -5,11 +5,18 @@ import '../../core/errors/error_messages.dart';
 import '../../core/widgets/soft_card.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/repositories/admin_repository.dart';
+import '../../app/routes.dart';
+import '../../data/repositories/student_repository.dart';
+import '../onboarding/track_choice_page.dart';
+import 'admin_books_page.dart';
 import 'admin_sessions_page.dart';
 
 /// رئيسية الإدارة: أرقام سريعة وأقسام العمل.
 class AdminHomePage extends StatefulWidget {
-  const AdminHomePage({super.key});
+  const AdminHomePage({super.key, this.standalone = false});
+
+  /// true عند دخول المشرف مباشرة (بلا مسار): يظهر خروج وزر تجربة الطالب.
+  final bool standalone;
 
   @override
   State<AdminHomePage> createState() => _AdminHomePageState();
@@ -31,7 +38,22 @@ class _AdminHomePageState extends State<AdminHomePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('الإدارة')),
+      appBar: AppBar(
+        title: const Text('الإدارة'),
+        automaticallyImplyLeading: !widget.standalone,
+        actions: [
+          if (widget.standalone)
+            IconButton(
+              tooltip: 'تسجيل الخروج',
+              icon: const Icon(Icons.logout_rounded),
+              onPressed: () async {
+                final nav = Navigator.of(context);
+                await StudentRepository().signOut();
+                nav.pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+              },
+            ),
+        ],
+      ),
       body: SafeArea(
         child: FutureBuilder<Map<String, int>>(
           future: _future,
@@ -90,11 +112,30 @@ class _AdminHomePageState extends State<AdminHomePage> {
                     },
                   ),
                   const SizedBox(height: 10),
-                  const _Entry(
+                  _Entry(
                     icon: Icons.menu_book_outlined,
                     title: 'الكتب والوحدات وأسئلة المراجعة',
-                    subtitle: 'قريباً',
+                    subtitle: 'رفع الكتب، الوحدات، الدروس، الأسئلة واستيرادها',
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const AdminBooksPage(),
+                      ));
+                      _reload();
+                    },
                   ),
+                  if (widget.standalone) ...[
+                    const SizedBox(height: 10),
+                    _Entry(
+                      icon: Icons.school_outlined,
+                      title: 'تجربة التطبيق كطالب',
+                      subtitle: 'اختر مساراً لترى تجربة الطالب',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TrackChoicePage(),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   const _Entry(
                     icon: Icons.groups_outlined,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/errors/error_messages.dart';
 import '../../data/repositories/student_repository.dart';
 import '../auth/complete_profile_page.dart';
+import '../admin/admin_home_page.dart';
 import '../auth/login_page.dart';
 import '../shell/main_shell.dart';
 import 'elective_page.dart';
@@ -68,6 +69,8 @@ class _SessionGateState extends State<SessionGate> {
             return const ElectivePage();
           case StartStep.home:
             return const MainShell();
+          case StartStep.admin:
+            return const AdminHomePage(standalone: true);
         }
       },
     );

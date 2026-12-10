@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// دورة امتحانية.
@@ -96,6 +98,80 @@ class AdminQuestion {
   /// رقم الخيار الصحيح (اختيار من متعدد) أو true/false.
   final Object correct;
   final double mark;
+}
+
+
+class AdminSubject {
+  const AdminSubject({required this.id, required this.code, required this.name});
+  final String id;
+  final String code;
+  final String name;
+}
+
+class AdminBook {
+  const AdminBook({
+    required this.id,
+    required this.title,
+    required this.storagePath,
+    required this.isActive,
+    required this.fileSize,
+  });
+  final String id;
+  final String title;
+  final String storagePath;
+  final bool isActive;
+  final int? fileSize;
+}
+
+class AdminUnit {
+  const AdminUnit({
+    required this.id,
+    required this.title,
+    required this.order,
+    required this.isActive,
+    required this.lessonCount,
+    required this.questionCount,
+  });
+  final String id;
+  final String title;
+  final int order;
+  final bool isActive;
+  final int lessonCount;
+  final int questionCount;
+}
+
+class AdminLesson {
+  const AdminLesson({
+    required this.id,
+    required this.title,
+    required this.order,
+    required this.page,
+    required this.isActive,
+    required this.questionCount,
+  });
+  final String id;
+  final String title;
+  final int order;
+  final int? page;
+  final bool isActive;
+  final int questionCount;
+}
+
+class AdminReviewQuestion {
+  const AdminReviewQuestion({
+    required this.id,
+    required this.isTrueFalse,
+    required this.text,
+    required this.options,
+    required this.correct,
+    required this.explanation,
+  });
+  final String id;
+  final bool isTrueFalse;
+  final String text;
+  final List<String> options;
+  final Object correct;
+  final String? explanation;
 }
 
 /// عمليات الإدارة. تُستدعى من شاشات المشرف فقط، والخادم يتحقق من الصلاحية.
@@ -300,6 +376,229 @@ class AdminRepository {
   }) async {
     final res = await _t(_db.rpc('admin_import_exam_questions', params: {
       'p_ess': essId,
+      'p_questions': questions,
+      'p_replace': replace,
+    }));
+    return (res as num).toInt();
+  }
+
+  // ===== الكتب =====
+
+  Future<List<AdminSubject>> subjects() async {
+    final rows = await _t(
+        _db.from('subjects').select('id, code, name_ar').order('name_ar'));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      return AdminSubject(
+        id: r['id'] as String,
+        code: r['code'] as String,
+        name: r['name_ar'] as String,
+      );
+    }).toList();
+  }
+
+  Future<List<AdminBook>> books(String subjectId) async {
+    final rows = await _t(_db
+        .from('books')
+        .select('id, title_ar, storage_path, is_active, file_size')
+        .eq('subject_id', subjectId)
+        .order('created_at'));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      return AdminBook(
+        id: r['id'] as String,
+        title: r['title_ar'] as String,
+        storagePath: r['storage_path'] as String,
+        isActive: r['is_active'] as bool,
+        fileSize: (r['file_size'] as num?)?.toInt(),
+      );
+    }).toList();
+  }
+
+  /// يرفع ملف PDF إلى التخزين ثم يسجّل الكتاب. المسار ASCII دائماً.
+  Future<void> addBook({
+    required AdminSubject subject,
+    required String title,
+    required String localPath,
+  }) async {
+    final file = File(localPath);
+    final size = await file.length();
+    final path =
+        '${subject.code}/${subject.code}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+    await _db.storage.from('books').upload(
+          path,
+          file,
+          fileOptions: const FileOptions(
+              contentType: 'application/pdf', upsert: false),
+        );
+    try {
+      await _t(_db.from('books').insert({
+        'subject_id': subject.id,
+        'title_ar': title,
+        'storage_path': path,
+        'file_size': size,
+      }));
+    } catch (e) {
+      try {
+        await _db.storage.from('books').remove([path]);
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  Future<void> updateBook(String id,
+      {required String title, required bool isActive}) async {
+    await _t(_db
+        .from('books')
+        .update({'title_ar': title, 'is_active': isActive}).eq('id', id));
+  }
+
+  Future<void> deleteBook(AdminBook b) async {
+    await _t(_db.from('books').delete().eq('id', b.id));
+    try {
+      await _db.storage.from('books').remove([b.storagePath]);
+    } catch (_) {}
+  }
+
+  // ===== الوحدات والدروس =====
+
+  Future<List<AdminUnit>> units(String bookId) async {
+    final rows = await _t(_db.rpc('admin_units', params: {'p_book': bookId}));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      return AdminUnit(
+        id: r['id'] as String,
+        title: r['title_ar'] as String,
+        order: (r['unit_order'] as num).toInt(),
+        isActive: r['is_active'] as bool,
+        lessonCount: (r['lesson_count'] as num).toInt(),
+        questionCount: (r['question_count'] as num).toInt(),
+      );
+    }).toList();
+  }
+
+  Future<void> saveUnit({
+    String? id,
+    required String bookId,
+    required String title,
+    required int order,
+    required bool isActive,
+  }) async {
+    final data = {'title_ar': title, 'unit_order': order, 'is_active': isActive};
+    if (id == null) {
+      await _t(_db.from('units').insert({...data, 'book_id': bookId}));
+    } else {
+      await _t(_db.from('units').update(data).eq('id', id));
+    }
+  }
+
+  Future<void> deleteUnit(String id) async {
+    await _t(_db.from('units').delete().eq('id', id));
+  }
+
+  /// يستورد الكائن unit من ملف JSON الوحدة.
+  Future<Map<String, dynamic>> importUnit(
+      String bookId, int order, Map<String, dynamic> unit) async {
+    final res = await _t(_db.rpc('admin_import_unit',
+        params: {'p_book': bookId, 'p_order': order, 'p_unit': unit}));
+    return res as Map<String, dynamic>;
+  }
+
+  Future<List<AdminLesson>> lessons(String unitId) async {
+    final rows =
+        await _t(_db.rpc('admin_lessons', params: {'p_unit': unitId}));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      return AdminLesson(
+        id: r['id'] as String,
+        title: r['title_ar'] as String,
+        order: (r['lesson_order'] as num).toInt(),
+        page: (r['book_page'] as num?)?.toInt(),
+        isActive: r['is_active'] as bool,
+        questionCount: (r['question_count'] as num).toInt(),
+      );
+    }).toList();
+  }
+
+  Future<void> saveLesson({
+    String? id,
+    required String unitId,
+    required String title,
+    required int order,
+    required int? page,
+    required bool isActive,
+  }) async {
+    final data = {
+      'title_ar': title,
+      'lesson_order': order,
+      'book_page': page,
+      'is_active': isActive,
+    };
+    if (id == null) {
+      await _t(_db.from('lessons').insert({...data, 'unit_id': unitId}));
+    } else {
+      await _t(_db.from('lessons').update(data).eq('id', id));
+    }
+  }
+
+  Future<void> deleteLesson(String id) async {
+    await _t(_db.from('lessons').delete().eq('id', id));
+  }
+
+  // ===== أسئلة المراجعة =====
+
+  Future<List<AdminReviewQuestion>> reviewQuestions(String lessonId) async {
+    final rows = await _t(
+        _db.rpc('admin_review_questions', params: {'p_lesson': lessonId}));
+    return (rows as List).map((e) {
+      final r = e as Map<String, dynamic>;
+      final tf = r['question_type'] == 'true_false';
+      return AdminReviewQuestion(
+        id: r['id'] as String,
+        isTrueFalse: tf,
+        text: r['question_text'] as String,
+        options: tf
+            ? const []
+            : (r['options'] as List).map((o) => o.toString()).toList(),
+        correct: tf
+            ? (r['correct_answer'] as bool)
+            : (r['correct_answer'] as num).toInt(),
+        explanation: r['explanation'] as String?,
+      );
+    }).toList();
+  }
+
+  Future<void> saveReviewQuestion({
+    required String lessonId,
+    String? id,
+    required bool isTrueFalse,
+    required String text,
+    required List<String> options,
+    required Object correct,
+    required String explanation,
+  }) async {
+    await _t(_db.rpc('admin_save_review_question', params: {
+      'p_lesson': lessonId,
+      'p_id': id,
+      'p_type': isTrueFalse ? 'true_false' : 'multiple_choice',
+      'p_text': text,
+      'p_options': isTrueFalse ? null : options,
+      'p_correct': correct,
+      'p_explanation': explanation,
+    }));
+  }
+
+  Future<void> deleteReviewQuestion(String id) async {
+    await _t(_db.rpc('admin_delete_review_question', params: {'p_id': id}));
+  }
+
+  Future<int> importReviewQuestions(
+    String lessonId,
+    List<dynamic> questions, {
+    required bool replace,
+  }) async {
+    final res = await _t(_db.rpc('admin_import_review_questions', params: {
+      'p_lesson': lessonId,
       'p_questions': questions,
       'p_replace': replace,
     }));
